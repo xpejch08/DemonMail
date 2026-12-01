@@ -1,0 +1,177 @@
+@import 'ui-variables';
+
+// Foundations shared by every pane: type rendering, scrollbars, controls.
+
+body.theme-ui-demon {
+  background-color: @demon-void;
+  color: @demon-text;
+  font-family: @font-family;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.003em;
+
+  ::selection {
+    background: fade(@demon-plasma, 38%);
+    color: #fff;
+  }
+
+  // Thin, quiet scrollbars that only show their thumb.
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: fade(#fff, 9%);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 10px;
+    &:hover {
+      background: fade(#fff, 18%);
+      background-clip: content-box;
+    }
+  }
+  .scrollbar-track .scrollbar-handle {
+    background: fade(#fff, 12%);
+    border: none;
+    border-radius: 10px;
+  }
+
+  // ── Buttons ──
+  .btn {
+    height: 30px;
+    line-height: 28px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: @demon-text;
+    background: @demon-panel;
+    border: 1px solid @demon-hairline-strong;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: background 120ms @demon-ease, border-color 120ms @demon-ease,
+      color 120ms @demon-ease;
+
+    &:hover {
+      background: @demon-panel-hi;
+      border-color: fade(#fff, 14%);
+    }
+    &:active {
+      background: darken(@demon-panel-hi, 3%);
+    }
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px fade(@demon-plasma, 55%);
+    }
+    &[disabled],
+    &.btn-disabled {
+      opacity: 0.4;
+    }
+  }
+
+  .btn.btn-emphasis,
+  .btn.btn-action {
+    color: #fff;
+    background: @demon-plasma;
+    border-color: transparent;
+    box-shadow: 0 1px 0 fade(#fff, 18%) inset, 0 4px 14px fade(@demon-plasma, 28%);
+    &:hover {
+      background: lighten(@demon-plasma, 5%);
+    }
+    &[disabled],
+    &.btn-disabled {
+      background: @demon-plasma;
+      box-shadow: none;
+    }
+  }
+
+  .btn.btn-danger {
+    color: #fff;
+    background: @demon-laser;
+    border-color: transparent;
+  }
+
+  // ── Inputs ──
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='search'],
+  input[type='number'],
+  input[type='url'],
+  textarea,
+  select {
+    color: @demon-text;
+    background: @demon-panel;
+    border: 1px solid @demon-hairline-strong;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: border-color 120ms @demon-ease, box-shadow 120ms @demon-ease;
+
+    &::placeholder {
+      color: @demon-text-3;
+    }
+    &:focus {
+      outline: none;
+      border-color: fade(@demon-plasma, 60%);
+      box-shadow: 0 0 0 3px fade(@demon-plasma, 18%);
+    }
+  }
+
+  input[type='checkbox'] {
+    accent-color: @demon-plasma;
+  }
+
+  a {
+    color: @demon-plasma-soft;
+  }
+
+  // ── Menus & popovers ──
+  .fixed-popover-container .fixed-popover {
+    background: @demon-panel;
+    border: none;
+    border-radius: 12px;
+    box-shadow: @demon-shadow-pop;
+    overflow: hidden;
+  }
+  .fixed-popover .fixed-popover-pointer,
+  .fixed-popover .fixed-popover-pointer.shadow {
+    display: none;
+  }
+
+  .menu {
+    background: transparent;
+    .content-container .item {
+      border-radius: 6px;
+      margin: 1px 6px;
+      padding: 6px 10px;
+      color: @demon-text;
+      &.selected,
+      &:hover {
+        background: @demon-tint-strong;
+        color: #fff;
+      }
+    }
+    .header-container,
+    .footer-container {
+      border-color: @demon-hairline;
+      background: transparent;
+    }
+  }
+
+  // ── Tooltips ──
+  .tooltip {
+    background: @demon-panel-hi;
+    color: @demon-text;
+    border-radius: 6px;
+    box-shadow: @demon-shadow-pop;
+    font-size: 12px;
+  }
+
+  // Switches pick up the accent.
+  .switch.active,
+  .switch.active .handle {
+    background-color: @demon-plasma;
+  }
+}
