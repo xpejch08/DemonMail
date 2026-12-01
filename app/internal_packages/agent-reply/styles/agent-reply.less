@@ -1,0 +1,88 @@
+@import 'ui-variables';
+
+.agent-reply-button.running {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+// Popovers render on a transparent container, so the panel paints itself.
+.agent-reply-popover {
+  width: 300px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: @background-primary;
+  color: @text-color;
+  border: 1px solid @border-color-primary;
+  border-radius: @border-radius-base;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+
+  textarea {
+    width: 100%;
+    resize: vertical;
+  }
+}
+
+// Base input styles leave text colour to inheritance, which turns
+// unreadable on the dark themes.
+.agent-reply-popover,
+.container-agent-reply {
+  textarea,
+  input[type='text'] {
+    color: @text-color;
+    background: @input-bg;
+  }
+}
+
+.agent-reply-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .btn {
+    flex: 1;
+  }
+}
+
+.agent-reply-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.container-agent-reply {
+  max-width: 640px;
+  margin: 0 auto;
+
+  input[type='text'],
+  textarea {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+}
+
+.agent-reply-preset {
+  margin-bottom: 14px;
+}
+
+.agent-reply-preset-head {
+  display: flex;
+  gap: 6px;
+
+  input[type='text'] {
+    flex: 1;
+    font-weight: 600;
+  }
+}
+
+.agent-reply-preset-actions {
+  display: flex;
+  gap: 6px;
+}
