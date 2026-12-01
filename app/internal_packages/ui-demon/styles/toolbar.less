@@ -1,0 +1,114 @@
+@import 'ui-variables';
+
+// Toolbar: no button boxes, just icons that light up on hover, grouped by
+// spacing. The search field is a soft pill.
+
+body.theme-ui-demon {
+  .sheet-toolbar,
+  .sheet-toolbar-container,
+  &.is-blurred .sheet-toolbar-container {
+    background: @demon-void;
+    background-image: none;
+    box-shadow: none;
+  }
+  .sheet-toolbar {
+    border-bottom: 1px solid @demon-hairline;
+  }
+
+  // Each column's slice of the toolbar matches the pane under it.
+  .toolbar-ThreadList {
+    background: @demon-nebula;
+  }
+  .toolbar-MessageList,
+  .toolbar-MessageListSidebar {
+    background: @demon-hull;
+  }
+
+  .sheet-toolbar .btn.btn-toolbar,
+  .btn.btn-toolbar {
+    height: 30px;
+    min-width: 30px;
+    line-height: 28px;
+    margin: 0 1px;
+    padding: 0 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    box-shadow: none;
+    color: @demon-text-2;
+    font-weight: 500;
+
+    img.content-mask {
+      background-color: @demon-text-2 !important;
+      transition: background-color 120ms @demon-ease;
+    }
+
+    &:hover {
+      background: fade(#fff, 6%);
+      color: @demon-text;
+      img.content-mask {
+        background-color: @demon-text !important;
+      }
+    }
+    &:active,
+    &.selected {
+      background: fade(#fff, 9%);
+    }
+  }
+
+  // Segmented groups (archive / spam / trash ...) lose their outlines.
+  .sheet-toolbar .button-group {
+    margin: 0 6px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    .btn.btn-toolbar {
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+  }
+
+  // Text buttons (Agent, File) read as quiet chips.
+  .sheet-toolbar .btn.btn-toolbar:not(:has(img)) {
+    padding: 0 11px;
+    font-size: 12.5px;
+    color: @demon-text-2;
+    background: fade(#fff, 4%);
+    border-color: @demon-hairline;
+    &:hover {
+      color: #fff;
+      background: fade(#fff, 8%);
+    }
+  }
+
+  .item-compose img.content-mask {
+    background-color: @demon-plasma-soft !important;
+  }
+
+  // ── Search ──
+  .thread-search-bar {
+    height: 32px;
+    line-height: 30px;
+    margin-top: 4px;
+    border-radius: 10px;
+    border: 1px solid @demon-hairline;
+    background: fade(#fff, 4%);
+    box-shadow: none;
+    color: @demon-text;
+    transition: background 120ms @demon-ease, border-color 120ms @demon-ease;
+
+    &:hover {
+      background: fade(#fff, 6%);
+    }
+    &:focus,
+    &.focused,
+    &:focus-within {
+      border-color: fade(@demon-plasma, 50%);
+      background: @demon-panel;
+      box-shadow: 0 0 0 3px fade(@demon-plasma, 14%);
+    }
+    img.content-mask {
+      background-color: @demon-text-3 !important;
+    }
+  }
+}

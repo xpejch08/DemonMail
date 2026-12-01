@@ -420,6 +420,37 @@ export default {
           },
         },
       },
+      spaceBattle: {
+        type: 'object',
+        properties: {
+          // xp, combo, bestCombo, lastCompletionAt, day, dayCleared, dayXp
+          stats: {
+            type: 'object',
+            default: {},
+          },
+        },
+      },
+      agentReply: {
+        type: 'object',
+        properties: {
+          claudePath: {
+            type: 'string',
+            default: '',
+          },
+          model: {
+            type: 'string',
+            default: 'sonnet',
+          },
+          // Empty means "use the built-in Work / Friend presets".
+          presets: {
+            type: 'array',
+            default: [],
+            items: {
+              type: 'object',
+            },
+          },
+        },
+      },
       smartInbox: {
         type: 'object',
         properties: {

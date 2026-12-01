@@ -1,0 +1,17 @@
+{
+  "name": "agent-reply",
+  "version": "1.0.0",
+  "title": "Agent Reply",
+  "description": "Draft a reply with Claude Code through the DemonMail MCP server.",
+  "main": "lib/main",
+  "isOptional": false,
+  "isIdentityRequired": false,
+  "isHiddenOnPluginsPage": true,
+  "windowTypes": {
+    "default": true
+  },
+  "engines": {
+    "mailspring": "*"
+  },
+  "license": "GPL-3.0"
+}

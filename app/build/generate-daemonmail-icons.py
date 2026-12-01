@@ -2,6 +2,9 @@
 rasterize() so Windows does not need cairo. Keep this in lockstep with the SVG.
 """
 
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -9,9 +12,11 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 WIN = ROOT / "build" / "resources" / "win"
 LINUX_ICONS = ROOT / "build" / "resources" / "linux" / "icons"
+MAC = ROOT / "build" / "resources" / "mac"
 ONBOARDING = ROOT / "internal_packages" / "onboarding" / "assets"
 MARK_SVG = ROOT / "static" / "images" / "daemonmail-mark.svg"
 ICO_SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+ICNS_SIZES = [16, 32, 128, 256, 512]
 
 PLATE = (20, 6, 28, 255)
 STROKE = (196, 18, 74, 255)
@@ -96,6 +101,22 @@ def rasterize(size: int) -> Image.Image:
     return im
 
 
+def write_icns(master: Image.Image, dest: Path) -> None:
+    """iconutil only reads .iconset directories, so stage one in a tempdir."""
+    with tempfile.TemporaryDirectory() as tmp:
+        iconset = Path(tmp) / "icon.iconset"
+        iconset.mkdir()
+        for size in ICNS_SIZES:
+            for scale, suffix in ((1, ""), (2, "@2x")):
+                master.resize(
+                    (size * scale, size * scale), Image.Resampling.LANCZOS
+                ).save(iconset / f"icon_{size}x{size}{suffix}.png", "PNG")
+        subprocess.run(
+            ["iconutil", "--convert", "icns", "--output", str(dest), str(iconset)],
+            check=True,
+        )
+
+
 def main() -> None:
     master = rasterize(1024)
     icon_512 = master.resize((512, 512), Image.Resampling.LANCZOS)
@@ -110,6 +131,10 @@ def main() -> None:
     ico_src = master.resize((256, 256), Image.Resampling.LANCZOS)
     for name in ("mailspring.ico", "mailspring-square.ico"):
         ico_src.save(WIN / name, format="ICO", sizes=ICO_SIZES)
+
+    if sys.platform == "darwin":
+        MAC.mkdir(parents=True, exist_ok=True)
+        write_icns(master, MAC / "mailspring.icns")
 
     ONBOARDING.mkdir(parents=True, exist_ok=True)
     (ONBOARDING / "daemonmail-mark.svg").write_text(

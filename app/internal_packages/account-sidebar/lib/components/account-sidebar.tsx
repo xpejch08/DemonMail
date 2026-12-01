@@ -1,6 +1,14 @@
 import React from 'react';
 import { ipcRenderer } from 'electron';
-import { localized, Utils, DOMUtils, Account, AccountStore } from 'mailspring-exports';
+import {
+  localized,
+  Utils,
+  DOMUtils,
+  Account,
+  AccountStore,
+  Actions,
+  WorkspaceStore,
+} from 'mailspring-exports';
 import { OutlineView, ScrollRegion, Flexbox } from 'mailspring-component-kit';
 import AccountSwitcher from './account-switcher';
 import SidebarStore from '../sidebar-store';
@@ -77,10 +85,29 @@ export default class AccountSidebar extends React.Component<
         </ScrollRegion>
         <button
           type="button"
-          className="account-sidebar-calendar-btn"
+          className="account-sidebar-action-btn"
           onClick={() => ipcRenderer.send('command', 'application:show-calendar', {})}
         >
           {localized('Calendar')}
+        </button>
+        <button
+          type="button"
+          className="account-sidebar-action-btn account-sidebar-battle-btn"
+          onClick={() => {
+            // Defined by the space-battle package, which may activate after us.
+            const sheet = WorkspaceStore.Sheet.SpaceBattle;
+            if (sheet && WorkspaceStore.topSheet() !== sheet) Actions.pushSheet(sheet);
+          }}
+        >
+          {localized('Space Battle')}
+        </button>
+        <button
+          type="button"
+          className="account-sidebar-action-btn"
+          style={{ order: 3 }}
+          onClick={() => ipcRenderer.send('command', 'application:open-preferences', {})}
+        >
+          {localized('Preferences')}
         </button>
       </Flexbox>
     );

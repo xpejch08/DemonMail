@@ -1,0 +1,168 @@
+@import 'ui-variables';
+
+// Left rail: flat, quiet, one accent for the active folder.
+
+body.theme-ui-demon {
+  .account-sidebar {
+    background: @demon-void;
+    background-image: none;
+    padding: 4px 0 8px;
+  }
+  .column-RootSidebar {
+    border-right: 1px solid @demon-hairline;
+  }
+
+  .outline-view {
+    padding: 0 10px;
+
+    .heading {
+      padding: 18px 10px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: @demon-text-3;
+
+      .text {
+        color: inherit;
+      }
+    }
+
+    .item {
+      height: 30px;
+      line-height: 30px;
+      margin: 1px 0;
+      padding: 0 10px 0 6px;
+      border-radius: 8px;
+      color: @demon-text-2;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 120ms @demon-ease, color 120ms @demon-ease;
+
+      .name {
+        color: inherit;
+      }
+      .icon img {
+        background-color: @demon-text-3 !important;
+        transition: background-color 120ms @demon-ease;
+      }
+
+      &:hover {
+        background: fade(#fff, 4%);
+        color: @demon-text;
+        .icon img {
+          background-color: @demon-text-2 !important;
+        }
+      }
+
+      &.selected {
+        background: @demon-tint-strong;
+        color: #fff;
+        .icon img {
+          background-color: @demon-plasma-soft !important;
+        }
+      }
+
+      &.dropping {
+        background: fade(@demon-plasma, 28%);
+      }
+    }
+
+    // Counts are information, not alarms: plain tabular numbers.
+    .item .item-count-box,
+    .item .item-count-box.alt-count,
+    .item.selected .item-count-box {
+      min-width: 0;
+      padding: 0;
+      margin-left: 8px;
+      background: transparent;
+      box-shadow: none;
+      color: @demon-text-3;
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .item.selected .item-count-box,
+    .item.selected .item-count-box.alt-count {
+      color: @demon-plasma-soft;
+    }
+
+    .disclosure-triangle {
+      opacity: 0.35;
+      transition: opacity 120ms @demon-ease;
+    }
+    .item:hover .disclosure-triangle {
+      opacity: 0.7;
+    }
+  }
+
+  .account-switcher {
+    opacity: 0.5;
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  .account-sidebar-action-btn {
+    padding: 9px 20px;
+    border-top: 1px solid @demon-hairline;
+    color: @demon-text-3;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    &:hover {
+      color: @demon-text;
+      background: fade(#fff, 3%);
+    }
+  }
+
+  // ── Status cards at the bottom of the rail ──
+  .notifications {
+    padding: 4px 10px 10px;
+  }
+  .notification {
+    margin-top: 6px;
+    background: @demon-panel;
+    color: @demon-text;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px @demon-hairline-strong;
+    font-size: 12px;
+    overflow: hidden;
+
+    .title {
+      padding: 10px 12px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+    .subtitle {
+      color: @demon-text-2;
+    }
+    .actions-wrapper {
+      display: flex;
+      border-top: 1px solid @demon-hairline;
+      .action {
+        flex: 1;
+        padding: 7px 0;
+        border: none;
+        color: @demon-plasma-soft;
+        font-weight: 600;
+        text-align: center;
+        background: transparent;
+        & + .action {
+          border-left: 1px solid @demon-hairline;
+        }
+        &:hover {
+          background: fade(#fff, 4%);
+        }
+      }
+    }
+
+    &.error {
+      box-shadow: 0 0 0 1px fade(@demon-laser, 35%);
+      background: color-mix(in srgb, @demon-laser 9%, @demon-panel);
+      .actions-wrapper .action {
+        color: lighten(@demon-laser, 12%);
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@ import MessageParticipants from './message-participants';
 import MessageItemBody from './message-item-body';
 import MessageTimestamp from './message-timestamp';
 import MessageControls from './message-controls';
+import SenderAvatar from './sender-avatar';
 
 interface MessageItemProps {
   thread: Thread;
@@ -163,6 +164,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         exposedProps={{
           message: this.props.message,
           thread: this.props.thread,
+          isMostRecent: this.props.isMostRecent,
           detailedHeaders: this.state.detailedHeaders,
         }}
       />
@@ -178,6 +180,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         className={`message-header ${pending && 'pending'}`}
         onClick={this._onClickHeader}
       >
+        <SenderAvatar contact={message.from && message.from[0]} />
         <InjectedComponent
           matching={{ role: 'MessageHeader' }}
           exposedProps={{ message: message, thread: thread, messages: messages }}

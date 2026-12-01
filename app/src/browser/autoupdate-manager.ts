@@ -17,6 +17,15 @@ const UnsupportedState = 'unsupported';
 const ErrorState = 'error';
 const preferredChannel = 'stable';
 
+/* DemonMail has no update server of its own yet. The inherited feed on
+updates.getmailspring.com serves upstream Mailspring builds: on macOS the
+unsigned DemonMail build fails to apply them, but the Windows updater would
+download and run the upstream installer over DemonMail. So auto-update is
+off until this points at a DemonMail-owned feed; with no host the updater is
+never created, the state is 'unsupported' and the update menu items stay
+hidden. Set it to a host that serves /check/<platform>/<arch>/<version>/... */
+export const DEMONMAIL_UPDATE_HOST: string | null = null;
+
 export default class AutoUpdateManager extends EventEmitter {
   state = IdleState;
   version: string;
@@ -59,9 +68,10 @@ export default class AutoUpdateManager extends EventEmitter {
       }
     }
 
-    let host = `updates.getmailspring.com`;
-    if (this.config.get('env') === 'staging') {
-      host = `updates-staging.getmailspring.com`;
+    const host = DEMONMAIL_UPDATE_HOST;
+    if (!host) {
+      this.feedURL = '';
+      return;
     }
 
     this.feedURL = `https://${host}/check/${params.platform}/${params.arch}/${params.version}/${params.id}/${params.channel}`;
@@ -71,6 +81,10 @@ export default class AutoUpdateManager extends EventEmitter {
   };
 
   setupAutoUpdater() {
+    if (!this.feedURL) {
+      this.setState(UnsupportedState);
+      return;
+    }
     if (process.platform === 'win32') {
       const Impl = require('./autoupdate-impl-win32').default;
       autoUpdater = new Impl();
@@ -164,6 +178,7 @@ export default class AutoUpdateManager extends EventEmitter {
 
   check({ hidePopups }: { hidePopups?: boolean } = {}) {
     this.updateFeedURL();
+    if (!autoUpdater || !this.feedURL) return;
     if (!hidePopups) {
       autoUpdater.once('update-not-available', this.onUpdateNotAvailable);
       autoUpdater.once('error', this.onUpdateError);
@@ -172,6 +187,7 @@ export default class AutoUpdateManager extends EventEmitter {
   }
 
   install() {
+    if (!autoUpdater) return;
     autoUpdater.quitAndInstall();
   }
 

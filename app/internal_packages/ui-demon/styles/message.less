@@ -1,0 +1,237 @@
+@import 'ui-variables';
+
+// Reading pane: the subject is the headline, messages are calm cards, and
+// the contact column dissolves into the pane instead of being a slab.
+
+body.theme-ui-demon {
+  #message-list,
+  .column-MessageList,
+  .column-MessageListSidebar,
+  .message-list-empty-state,
+  #message-list .messages-wrap {
+    background: @demon-hull;
+  }
+
+  #message-list {
+    .message-subject-wrap {
+      padding: 22px 32px 10px;
+      margin: 0;
+      background: transparent;
+      border: none;
+      align-items: center;
+
+      .message-subject {
+        font-family: @font-family-heading;
+        font-size: 21px;
+        line-height: 1.3;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        color: #fff;
+      }
+      .mail-important-icon {
+        display: none;
+      }
+      .message-icons-wrap {
+        opacity: 0.45;
+        transition: opacity 120ms @demon-ease;
+        img.content-mask {
+          background-color: @demon-text !important;
+        }
+        &:hover {
+          opacity: 0.9;
+        }
+      }
+    }
+
+    // .messages-wrap is a scroll region: pad its inner content, not the
+    // region itself, or cards overflow the pane.
+    .messages-wrap .scroll-region-content-inner {
+      padding: 4px 24px 24px;
+    }
+
+    .message-item-wrap {
+      padding-bottom: 12px;
+
+      .message-item-white-wrap {
+        background: @demon-panel;
+        border-radius: @demon-radius-card;
+        box-shadow: 0 0 0 1px @demon-hairline, 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+      &:not(.collapsed) .message-item-area {
+        padding: 6px 24px 24px;
+      }
+      &.collapsed .message-item-white-wrap {
+        background: fade(#fff, 3%);
+        box-shadow: 0 0 0 1px @demon-hairline;
+        &:hover {
+          background: fade(#fff, 5%);
+        }
+      }
+      &.collapsed .message-item-area {
+        padding: 12px 24px;
+        color: @demon-text-2;
+      }
+    }
+
+    .message-header {
+      padding-top: 16px;
+      font-size: 13px;
+
+      .from-participants .participant-name,
+      .from-participants .from-contact {
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .participant-label,
+      .to-participants,
+      .participant-name.to-contact {
+        color: @demon-text-3;
+      }
+      .message-header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .message-time {
+        font-size: 12px;
+        color: @demon-text-3;
+        font-variant-numeric: tabular-nums;
+      }
+      img.content-mask {
+        background-color: @demon-text-2 !important;
+      }
+    }
+
+    // Header actions: clear 30px buttons with real contrast, not grey
+    // blobs. The ellipsis artwork is a filled disc mask, so draw the dots
+    // as text instead.
+    .message-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .message-actions-ellipsis {
+      float: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      color: @demon-text-2;
+      cursor: pointer;
+      transition: background 120ms @demon-ease, color 120ms @demon-ease;
+      img {
+        display: none;
+      }
+      &::after {
+        content: '•••';
+        font-size: 9px;
+        letter-spacing: 1.5px;
+      }
+      &:hover {
+        background: fade(#fff, 8%);
+        color: #fff;
+      }
+    }
+    .message-actions-wrap .button-dropdown.bordered {
+      display: flex;
+      height: 30px;
+      border: 1px solid fade(#fff, 16%);
+      border-radius: 9px;
+      background: fade(#fff, 5%);
+      box-shadow: none;
+      overflow: hidden;
+      .primary-item,
+      .secondary-picker {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        img.content-mask {
+          background-color: @demon-text !important;
+        }
+        &:hover {
+          background: fade(@demon-plasma, 22%);
+        }
+      }
+      .primary-item {
+        padding: 0 12px;
+      }
+      .secondary-picker {
+        padding: 0 8px;
+        border-left: 1px solid fade(#fff, 12%);
+      }
+    }
+
+    // The emails themselves render on their own (inverted) canvas; give
+    // that canvas the card's radius so it doesn't poke out square.
+    .message-item-area > span,
+    iframe {
+      border-radius: 10px;
+    }
+
+    .footer-reply-area-wrap {
+      background: @demon-panel;
+      border-radius: @demon-radius-card;
+      box-shadow: 0 0 0 1px @demon-hairline;
+      border-top: none;
+      color: @demon-text-3;
+      transition: box-shadow 120ms @demon-ease;
+      &:hover {
+        box-shadow: 0 0 0 1px fade(@demon-plasma, 40%);
+        color: @demon-text-2;
+      }
+    }
+
+    .attachment-file-wrap,
+    .file-wrap {
+      background: fade(#fff, 4%);
+      border: 1px solid @demon-hairline;
+      border-radius: 10px;
+    }
+  }
+
+  // ── Contact column ──
+  .column-MessageListSidebar {
+    border-left: 1px solid @demon-hairline;
+    padding: 0 14px;
+
+    .sidebar-participant-picker {
+      padding: 14px 0 6px;
+      select {
+        width: 100%;
+        height: 30px;
+        padding: 0 10px;
+        font-weight: 600;
+        background-color: transparent;
+        border-color: @demon-hairline;
+      }
+    }
+    .sidebar-section {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+  }
+  // Without contact enrichment the column only holds a name picker; give the
+  // width back to the email instead of showing an empty slab.
+  .column-MessageListSidebar:has(.sidebar-contact-card:empty) {
+    display: none;
+  }
+
+  .message-list-empty-state,
+  .empty-state-message {
+    color: @demon-text-3;
+  }
+
+  .selected-items-stack .selected-items-stack-card {
+    background: @demon-panel;
+    border-radius: @demon-radius-card;
+    box-shadow: 0 0 0 1px @demon-hairline-strong, 0 12px 30px rgba(0, 0, 0, 0.35);
+  }
+}

@@ -1,0 +1,164 @@
+@import 'ui-variables';
+
+// Thread list: airy rows, sender / subject / snippet hierarchy carried by
+// weight and opacity rather than colour; selection is a soft rounded wash.
+
+body.theme-ui-demon mailspring-workspace {
+  --thread-list-item-height-narrow: 88px;
+  --thread-list-item-height-wide: 44px;
+}
+
+body.theme-ui-demon {
+  .list-container .list-rows,
+  .thread-list,
+  .thread-list .scroll-region-content {
+    background: @demon-nebula;
+  }
+
+  .column-ThreadList {
+    border-right: 1px solid @demon-hairline;
+  }
+
+  .thread-list .list-tabular-item {
+    margin: 0 8px;
+    border-radius: @demon-radius-row;
+    border: none;
+    color: @demon-text-2;
+    background: transparent;
+    transition: background 100ms @demon-ease;
+
+    &:hover {
+      background: fade(#fff, 3.5%);
+    }
+    &.keyboard-cursor {
+      box-shadow: inset 0 0 0 1px fade(@demon-plasma, 45%);
+    }
+    &.selected,
+    &.focused {
+      background: @demon-tint-strong;
+      color: @demon-text;
+    }
+  }
+
+  .thread-list.handler-split .list-item.selected {
+    background: @demon-tint-strong;
+    border-radius: @demon-radius-row;
+    color: @demon-text;
+  }
+
+  // ── Narrow (split) rows ──
+  .thread-list-narrow {
+    .list-tabular-item {
+      line-height: 20px;
+    }
+    .list-column {
+      padding: 12px 14px 12px 4px;
+    }
+    .icons-column {
+      width: 18px;
+      margin-right: 8px;
+      padding-top: 5px;
+    }
+    .thread-info-column {
+      align-self: flex-start;
+
+      .participants-wrapper {
+        min-height: 20px;
+        gap: 8px;
+      }
+    }
+    .participants {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: @demon-text-2;
+      .unread-true {
+        color: #fff;
+        font-weight: 650;
+      }
+    }
+    .subject {
+      margin-top: 1px;
+      font-size: 13px;
+      font-weight: 450;
+      color: @demon-text-2;
+    }
+    .snippet-and-labels {
+      margin-top: 1px;
+      .snippet {
+        font-size: 12.5px;
+        opacity: 1;
+        color: @demon-text-3;
+      }
+    }
+    .mail-important-icon {
+      display: none;
+    }
+  }
+
+  .thread-list .list-item.unread .subject {
+    color: @demon-text;
+    font-weight: 550;
+  }
+
+  .thread-list .timestamp {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: @demon-text-3;
+    font-variant-numeric: tabular-nums;
+  }
+  .thread-list .list-item.unread .timestamp {
+    color: @demon-plasma-soft;
+  }
+
+  // Unread marker: a small solid dot, no glow.
+  .thread-icon.thread-icon-unread {
+    background-image: none;
+    position: relative;
+    &::after {
+      content: '';
+      display: block;
+      width: 7px;
+      height: 7px;
+      margin: 6px auto;
+      border-radius: 50%;
+      background: @demon-laser;
+      box-shadow: none;
+    }
+  }
+  .thread-list.handler-split .thread-icon.thread-icon-unread::after {
+    margin: 6px auto;
+  }
+
+  .thread-list .list-item:not(.unread):not(.selected):not(.focused) {
+    color: @demon-text-2;
+  }
+
+  .thread-list .list-item.thread-list-reminder-item {
+    background-color: fade(@demon-plasma, 8%);
+  }
+  .send-reminders-header {
+    color: @demon-plasma-soft;
+    background: fade(@demon-plasma, 8%);
+    border-bottom: 1px solid @demon-hairline;
+  }
+
+  .mail-label {
+    border-radius: 5px;
+    filter: saturate(80%) brightness(90%);
+    font-weight: 500;
+  }
+
+  // Hover quick actions float on the row's own tint.
+  .thread-list .list-column-HoverActions .inner {
+    background: transparent;
+  }
+
+  .draft-list .list-item {
+    border-radius: @demon-radius-row;
+  }
+
+  .empty-state,
+  .empty-list-state {
+    color: @demon-text-3;
+  }
+}
