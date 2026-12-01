@@ -928,10 +928,62 @@ export function registerTools(server: McpServer) {
 
   // ── Write Tools ──
 
+  const toContacts = (list?: { name?: string; email: string }[]) =>
+    (list || []).map((c) => new Contact({ name: c.name || '', email: c.email }));
+
+  // A real reply: threaded under the original (threadId) and carrying its
+  // In-Reply-To (replyToHeaderMessageId), so it shows inline under that
+  // email as well as in Drafts, and the recipient's client threads it too.
+  async function createReplyDraft({
+    message,
+    thread,
+    type,
+    body,
+    to,
+    cc,
+  }: {
+    message: Message;
+    thread: Thread;
+    type: 'reply' | 'reply-all';
+    body: string;
+    to?: { name?: string; email: string }[];
+    cc?: { name?: string; email: string }[];
+  }) {
+    const draft = await DraftFactory.createDraftForReply({ message, thread, type });
+    if (to && to.length) draft.to = toContacts(to);
+    if (cc) draft.cc = toContacts(cc);
+    draft.body = `${body}\n\n${draft.body}`;
+    draft.pristine = false;
+
+    const task = new SyncbackDraftTask({ draft });
+    Actions.queueTask(task);
+    await TaskQueue.waitForPerformLocal(task);
+
+    return textResult({
+      headerMessageId: draft.headerMessageId,
+      accountId: draft.accountId,
+      threadId: draft.threadId,
+      replyToHeaderMessageId: draft.replyToHeaderMessageId,
+    });
+  }
+
+  async function findReplyTarget(messageId: string) {
+    const message = await DatabaseStore.find<Message>(Message, messageId).include(
+      Message.attributes.body
+    );
+    if (!message || message.draft || !isMessageAllowed(message)) return null;
+    const thread = await DatabaseStore.find<Thread>(Thread, message.threadId);
+    if (!thread || !isThreadAllowed(thread)) return null;
+    return { message, thread };
+  }
+
   defineTool(
     server,
     'create_draft',
-    'Create a new email draft (does not send it)',
+    'Create a draft for a NEW conversation (does not send it). To answer an existing email ' +
+      'use reply_to_thread, or pass replyToMessageId here - otherwise the draft is a separate ' +
+      'email that only looks like a reply. Subjects starting with Re:/Fwd: are refused without ' +
+      'replyToMessageId unless standalone is true.',
     {
       to: z
         .array(z.object({ name: z.string().optional(), email: z.string() }))
@@ -944,22 +996,40 @@ export function registerTools(server: McpServer) {
         .array(z.object({ name: z.string().optional(), email: z.string() }))
         .optional()
         .describe('BCC recipients'),
-      subject: z.string().describe('Email subject'),
+      subject: z
+        .string()
+        .describe('Email subject (ignored for replies, which keep Re: <original>)'),
       body: z.string().describe('Email body (HTML)'),
       accountId: z
         .string()
         .optional()
         .describe('Account ID to send from (uses default if omitted)'),
+      replyToMessageId: z
+        .string()
+        .optional()
+        .describe('Message ID being answered: makes the draft a threaded reply to it'),
+      standalone: z
+        .boolean()
+        .optional()
+        .describe('Allow a Re:/Fwd: subject without replyToMessageId (rarely what you want)'),
     },
     'write',
-    async ({ to, cc, bcc, subject, body, accountId }) => {
-      const fields: any = {
-        to: to.map((c) => new Contact({ name: c.name || '', email: c.email })),
-        subject,
-        body,
-      };
-      if (cc) fields.cc = cc.map((c) => new Contact({ name: c.name || '', email: c.email }));
-      if (bcc) fields.bcc = bcc.map((c) => new Contact({ name: c.name || '', email: c.email }));
+    async ({ to, cc, bcc, subject, body, accountId, replyToMessageId, standalone }) => {
+      if (replyToMessageId) {
+        const target = await findReplyTarget(replyToMessageId);
+        if (!target) return errorResult(`Message '${replyToMessageId}' not found`);
+        return createReplyDraft({ ...target, type: 'reply', body, to, cc });
+      }
+      if (/^\s*(re|fwd?|aw|odp|vs)\s*:/i.test(subject) && !standalone) {
+        return errorResult(
+          'This subject looks like a reply, but the draft would not be linked to the original ' +
+            'email. Use reply_to_thread (threadId, optional messageId) or pass replyToMessageId.'
+        );
+      }
+
+      const fields: any = { to: toContacts(to), subject, body };
+      if (cc) fields.cc = toContacts(cc);
+      if (bcc) fields.bcc = toContacts(bcc);
       if (accountId) fields.accountId = accountId;
 
       const draft = await DraftFactory.createDraft(fields);
@@ -988,43 +1058,57 @@ export function registerTools(server: McpServer) {
   defineTool(
     server,
     'reply_to_thread',
-    'Create a reply draft to the latest message in a thread',
+    'Create a threaded reply draft (does not send it). Answers the latest received message ' +
+      'in the thread, or the message given by messageId. The draft appears under that email ' +
+      'and in Drafts.',
     {
-      threadId: z.string().describe('Thread ID to reply to'),
+      threadId: z.string().describe('Thread ID to reply in'),
+      messageId: z
+        .string()
+        .optional()
+        .describe('Specific message to answer (default: latest non-draft message)'),
       body: z.string().describe('Reply body (HTML)'),
       type: z
         .enum(['reply', 'reply-all'])
         .optional()
         .default('reply')
         .describe('Reply type (default: reply)'),
+      to: z
+        .array(z.object({ name: z.string().optional(), email: z.string() }))
+        .optional()
+        .describe('Override recipients (default: the replied-to sender / everyone for reply-all)'),
+      cc: z
+        .array(z.object({ name: z.string().optional(), email: z.string() }))
+        .optional()
+        .describe('Override CC recipients'),
     },
     'write',
-    async ({ threadId, body, type }) => {
+    async ({ threadId, messageId, body, type, to, cc }) => {
+      if (messageId) {
+        const target = await findReplyTarget(messageId);
+        if (!target || target.thread.id !== threadId) {
+          return errorResult(`Message '${messageId}' not found in thread '${threadId}'`);
+        }
+        return createReplyDraft({ ...target, type: type as 'reply' | 'reply-all', body, to, cc });
+      }
+
       const thread = await DatabaseStore.find<Thread>(Thread, threadId);
       if (!thread || !isThreadAllowed(thread)) return errorResult(`Thread '${threadId}' not found`);
 
+      // Existing drafts live in the thread too; never answer one of those.
       const messages = await DatabaseStore.findAll<Message>(Message, { threadId }).order(
         Message.attributes.date.descending()
       );
-      const message = messages.find((m) => !m.isHidden());
-      if (!message) return errorResult('No visible message found in thread');
+      const message = messages.find((m) => !m.isHidden() && !m.draft);
+      if (!message) return errorResult('No received message found in thread');
 
-      const draft = await DraftFactory.createDraftForReply({
+      return createReplyDraft({
         message,
         thread,
         type: type as 'reply' | 'reply-all',
-      });
-      draft.body = `${body}\n\n${draft.body}`;
-      draft.pristine = false;
-
-      const task = new SyncbackDraftTask({ draft });
-      Actions.queueTask(task);
-      await TaskQueue.waitForPerformLocal(task);
-
-      return textResult({
-        headerMessageId: draft.headerMessageId,
-        accountId: draft.accountId,
-        threadId: draft.threadId,
+        body,
+        to,
+        cc,
       });
     }
   );
