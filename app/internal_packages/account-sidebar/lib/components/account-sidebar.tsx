@@ -77,10 +77,18 @@ export default class AccountSidebar extends React.Component<
         </ScrollRegion>
         <button
           type="button"
-          className="account-sidebar-calendar-btn"
+          className="account-sidebar-action-btn"
           onClick={() => ipcRenderer.send('command', 'application:show-calendar', {})}
         >
           {localized('Calendar')}
+        </button>
+        <button
+          type="button"
+          className="account-sidebar-action-btn"
+          style={{ order: 3 }}
+          onClick={() => ipcRenderer.send('command', 'application:open-preferences', {})}
+        >
+          {localized('Preferences')}
         </button>
       </Flexbox>
     );
