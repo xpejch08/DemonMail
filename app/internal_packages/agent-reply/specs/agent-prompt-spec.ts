@@ -52,7 +52,9 @@ describe('agent-prompt', function () {
     });
 
     it('falls back to a generic instruction when none is given', function () {
-      expect(buildUserPrompt(base)).toContain('- Reply appropriately to the message identified by messageId.');
+      expect(buildUserPrompt(base)).toContain(
+        '- Reply appropriately to the message identified by messageId.'
+      );
     });
 
     it('keeps only the most recent messages and truncates long ones', function () {
