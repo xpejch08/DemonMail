@@ -112,16 +112,17 @@ export class MailsyncProcess extends EventEmitter {
     this.binaryPath = this._resolveBinaryPath();
   }
 
-  /* The prebuilt mailsync.exe refuses to start (exit 2, no stdout/stderr) unless
-  its own path contains "mailspring" (case-insensitive). Packaged builds keep
-  that substring via electron-packager's `name`. A DemonMail checkout does not,
-  so alias the binary directory through a temp junction whose path includes it.
+  /* The prebuilt mailsync refuses to start (exit 2, no stdout/stderr) unless
+  its own path contains "mailspring" (case-insensitive) - on Windows and macOS
+  alike. Packaged builds keep that substring via electron-packager's `name`. A
+  DemonMail checkout does not, so alias the binary directory through a temp
+  junction (a plain symlink off Windows) whose path includes it.
   See app/build/build.js for the same constraint on the packaged exe name. */
   _resolveBinaryPath() {
     const unpacked = this.resourcePath.replace('app.asar', 'app.asar.unpacked');
     const filename = process.platform === 'win32' ? 'mailsync.exe' : 'mailsync';
     const realPath = path.join(unpacked, filename);
-    if (process.platform !== 'win32' || realPath.toLowerCase().includes('mailspring')) {
+    if (realPath.toLowerCase().includes('mailspring')) {
       return realPath;
     }
     const aliasDir = path.join(os.tmpdir(), 'mailspring-sync-bin');
