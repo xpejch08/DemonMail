@@ -1,6 +1,6 @@
 import React from 'react';
 import { localized, Actions, Message, Thread } from 'mailspring-exports';
-import AgentReplyStore from './agent-reply-store';
+import AgentReplyStore, { Overview } from './agent-reply-store';
 import { AgentPreset } from './agent-prompt';
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
 
 interface State {
   running: boolean;
+  overview: Overview | null;
+  overviewOpen: boolean;
   composing: boolean;
   customInstruction: string;
   replyAll: boolean;
@@ -32,6 +34,8 @@ export class AgentReplyBar extends React.Component<Props, State> {
     super(props);
     this.state = {
       running: AgentReplyStore.isRunning(props.thread?.id),
+      overview: props.message ? AgentReplyStore.overviewFor(props.message.id) : null,
+      overviewOpen: !!(props.message && AgentReplyStore.overviewFor(props.message.id)),
       composing: false,
       customInstruction: '',
       replyAll: false,
@@ -40,7 +44,10 @@ export class AgentReplyBar extends React.Component<Props, State> {
 
   componentDidMount() {
     this._unlisten = AgentReplyStore.listen(() =>
-      this.setState({ running: AgentReplyStore.isRunning(this.props.thread?.id) })
+      this.setState({
+        running: AgentReplyStore.isRunning(this.props.thread?.id),
+        overview: this.props.message ? AgentReplyStore.overviewFor(this.props.message.id) : null,
+      })
     );
   }
 
@@ -58,6 +65,47 @@ export class AgentReplyBar extends React.Component<Props, State> {
       replyType: replyAll ? 'reply-all' : 'reply',
     });
   };
+
+  _onOverview = () => {
+    const { overview, overviewOpen } = this.state;
+    if (overview && overview.status !== 'error' && overviewOpen) {
+      this.setState({ overviewOpen: false });
+      return;
+    }
+    this.setState({ overviewOpen: true });
+    if (!overview || overview.status === 'error') {
+      AgentReplyStore.overview(this.props.thread, this.props.message);
+    }
+  };
+
+  _renderOverview() {
+    const { overview, overviewOpen } = this.state;
+    if (!overviewOpen || !overview) return null;
+    if (overview.status === 'loading') {
+      return (
+        <div className="agent-overview loading">
+          <span className="agent-reply-spark">≡</span>
+          <span className="agent-reply-shimmer">{localized('Reading the thread…')}</span>
+        </div>
+      );
+    }
+    return (
+      <div className={`agent-overview ${overview.status}`}>
+        <div className="agent-overview-text">{overview.text}</div>
+        <div className="agent-overview-meta">
+          {overview.status === 'done' &&
+            (overview.savedTo
+              ? `✓ ${localized('Saved to Obsidian (today’s daily note)')}`
+              : localized('Obsidian vault not found — set it in Preferences → Agent Reply'))}
+          {overview.status === 'error' && (
+            <button type="button" className="agent-overview-retry" onClick={this._onOverview}>
+              {localized('Try again')}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   _onAiChip = () => {
     this.setState({ composing: !this.state.composing }, () => this._input?.focus());
@@ -85,7 +133,7 @@ export class AgentReplyBar extends React.Component<Props, State> {
 
   _renderRunning() {
     return (
-      <div className="agent-reply-bar running" role="status">
+      <div className="agent-reply-running" role="status">
         <span className="agent-reply-spark">✦</span>
         <span className="agent-reply-shimmer">{localized('Agent is drafting your reply…')}</span>
       </div>
@@ -100,9 +148,14 @@ export class AgentReplyBar extends React.Component<Props, State> {
       return <span />;
     }
     if (this.state.running) {
-      return this._renderRunning();
+      return (
+        <div className="agent-reply-bar" onClick={(e) => e.stopPropagation()}>
+          {this._renderRunning()}
+          {this._renderOverview()}
+        </div>
+      );
     }
-    const { composing, customInstruction, replyAll } = this.state;
+    const { composing, customInstruction, replyAll, overview, overviewOpen } = this.state;
     const manyRecipients = (message.to?.length || 0) + (message.cc?.length || 0) > 1;
 
     return (
@@ -138,6 +191,14 @@ export class AgentReplyBar extends React.Component<Props, State> {
               {localized('All')}
             </button>
           )}
+          <button
+            type="button"
+            className={`agent-reply-chip overview ${overviewOpen && overview ? 'on' : ''}`}
+            title={localized('2-3 sentence brief of this thread, also saved to Obsidian')}
+            onClick={this._onOverview}
+          >
+            ≡ {localized('Overview')}
+          </button>
           <div className="agent-reply-spacer" />
           <button
             type="button"
@@ -156,6 +217,7 @@ export class AgentReplyBar extends React.Component<Props, State> {
             ↪
           </button>
         </div>
+        {this._renderOverview()}
         {composing && (
           <div className="agent-reply-compose">
             <span className="agent-reply-spark">✦</span>

@@ -163,7 +163,7 @@
   }
 }
 
-.agent-reply-bar.running {
+.agent-reply-running {
   display: flex;
   align-items: center;
   color: @text-color-subtle;
@@ -191,6 +191,54 @@
   to {
     background-position: -150% 0;
   }
+}
+
+// ── Overview card ──
+.agent-reply-chip.overview.on {
+  background: fade(@accent-primary, 16%);
+  border-color: fade(@accent-primary, 50%);
+  color: @text-color;
+}
+
+.agent-overview {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: fade(@accent-primary, 7%);
+  box-shadow: inset 3px 0 0 @accent-primary, 0 0 0 1px fade(@accent-primary, 22%);
+
+  &.loading {
+    display: flex;
+    align-items: center;
+    color: @text-color-subtle;
+    font-weight: 500;
+  }
+  &.error {
+    background: fade(@color-danger, 8%);
+    box-shadow: inset 3px 0 0 @color-danger, 0 0 0 1px fade(@color-danger, 25%);
+  }
+}
+
+.agent-overview-text {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: @text-color;
+  user-select: text;
+}
+
+.agent-overview-meta {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: @text-color-very-subtle;
+}
+
+.agent-overview-retry {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: @accent-primary;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 // ── Preferences ──
