@@ -2,6 +2,7 @@ import fs from 'fs';
 
 import React from 'react';
 import {
+  localized,
   Utils,
   MessageUtils,
   MessageBodyProcessor,
@@ -20,6 +21,24 @@ const TransparentPixel =
 const SpinnerImg =
   '<img alt="spinner.gif" src="mailspring://message-list/assets/spinner.gif" style="-webkit-user-drag: none;">';
 
+// True when a message adds nothing of its own - e.g. a reply sent with only
+// the quoted conversation. Its whole body is then shown as-is, so there is
+// nothing for the quoted-text toggle to hide or reveal.
+const onlyQuoteCache = new Map<string, boolean>();
+export function isOnlyQuote(body: string) {
+  if (!body) return false;
+  if (onlyQuoteCache.has(body)) return onlyQuoteCache.get(body);
+  let result = false;
+  if (QuotedHTMLTransformer.hasQuotedHTML(body)) {
+    const own = QuotedHTMLTransformer.removeQuotedHTML(body, { keepIfWholeBodyIsQuote: false });
+    const doc = new DOMParser().parseFromString(own, 'text/html');
+    result = !doc.body.textContent.trim() && !doc.body.querySelector('img, video, table');
+  }
+  if (onlyQuoteCache.size > 200) onlyQuoteCache.clear();
+  onlyQuoteCache.set(body, result);
+  return result;
+}
+
 class ConditionalQuotedTextControl extends React.Component<{ body: string; onClick?: () => void }> {
   static displayName = 'ConditionalQuotedTextControl';
 
@@ -28,7 +47,7 @@ class ConditionalQuotedTextControl extends React.Component<{ body: string; onCli
   }
 
   render() {
-    if (!QuotedHTMLTransformer.hasQuotedHTML(this.props.body)) {
+    if (!QuotedHTMLTransformer.hasQuotedHTML(this.props.body) || isOnlyQuote(this.props.body)) {
       return null;
     }
     return (
@@ -197,6 +216,11 @@ export default class MessageItemBody extends React.Component<
           direction="column"
           style={{ width: '100%' }}
         />
+        {isOnlyQuote(this.props.message.body || '') && (
+          <div className="message-only-quote">
+            {localized('No new text - this message only quotes the earlier conversation.')}
+          </div>
+        )}
         {this._renderBody()}
         <ConditionalQuotedTextControl
           body={this.props.message.body || ''}
