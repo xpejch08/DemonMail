@@ -14,7 +14,7 @@ body.theme-ui-demon {
 
   #message-list {
     .message-subject-wrap {
-      padding: 22px 32px 10px;
+      padding: 18px 16px 10px;
       margin: 0;
       background: transparent;
       border: none;
@@ -45,12 +45,14 @@ body.theme-ui-demon {
 
     // .messages-wrap is a scroll region: pad its inner content, not the
     // region itself, or cards overflow the pane.
+    // Cards fill the pane, as in the original theme - wide black margins made
+    // the reading pane look gloomy.
     .messages-wrap .scroll-region-content-inner {
-      padding: 4px 24px 24px;
+      padding: 4px 8px 16px;
     }
 
     .message-item-wrap {
-      padding-bottom: 12px;
+      padding-bottom: 8px;
 
       .message-item-white-wrap {
         background: @demon-panel;
@@ -61,10 +63,10 @@ body.theme-ui-demon {
         padding: 6px 24px 24px;
       }
       &.collapsed .message-item-white-wrap {
-        background: fade(#fff, 3%);
+        background: @demon-card-collapsed;
         box-shadow: 0 0 0 1px @demon-hairline;
         &:hover {
-          background: fade(#fff, 5%);
+          background: lighten(@demon-card-collapsed, 4%);
         }
       }
       &.collapsed .message-item-area {
@@ -234,4 +236,13 @@ body.theme-ui-demon {
     border-radius: @demon-radius-card;
     box-shadow: 0 0 0 1px @demon-hairline-strong, 0 12px 30px rgba(0, 0, 0, 0.35);
   }
+}
+
+// The sender filing bar sits on the black pane: give it the card colour so it
+// reads purple, not grey.
+body.theme-ui-demon .sender-bucket-bar:not(.is-new) {
+  background: @demon-card-collapsed;
+}
+body.theme-ui-demon .sender-bucket-bar.is-new {
+  background: linear-gradient(100deg, fade(@demon-plasma, 26%), @demon-card-collapsed 60%);
 }
