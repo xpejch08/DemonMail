@@ -24,6 +24,15 @@ const MAX_CRASH_HISTORY = 10;
 
 const VERBOSE_UNTIL_KEY = 'core.sync.verboseUntil';
 
+// The C++ foreground worker can hang (e.g. on a dead IMAP socket after the machine
+// sleeps) while the main thread keeps accepting tasks. Sends then sit in `remote`
+// forever, the user hits Send again, and every copy goes out once the app restarts.
+const STUCK_SEND_CHECK_INTERVAL = 30 * 1000;
+const STUCK_SEND_WAKE_AFTER = 60 * 1000;
+const STUCK_SEND_RELAUNCH_AFTER = 3 * 60 * 1000;
+const STUCK_CLIENT_FORCE_KILL_AFTER = 10 * 1000;
+const LOG_TAIL_BYTES = 512 * 1024;
+
 /*
 This class keeps track of how often Mailsync workers crash. If a mailsync
 worker exits more than 5 times in <5 minutes, we consider it "too many failures"
@@ -86,6 +95,7 @@ export default class MailsyncBridge {
   _crashTracker = new CrashTracker();
   _clients: { [accountId: string]: MailsyncProcess } = {};
   _lastWait: number;
+  _sendPendingSince: { [taskId: string]: number } = {};
 
   constructor() {
     if (!AppEnv.isMainWindow() || AppEnv.inSpecMode()) {
@@ -109,6 +119,8 @@ export default class MailsyncBridge {
 
     AppEnv.onBeforeUnload(this._onBeforeUnload);
     AppEnv.onReadyToUnload(this._onReadyToUnload);
+
+    setInterval(this._checkForStuckSends, STUCK_SEND_CHECK_INTERVAL);
 
     process.nextTick(() => {
       this.ensureClients();
@@ -365,6 +377,20 @@ export default class MailsyncBridge {
 
     task.willBeQueued();
 
+    // A newer send of the same draft supersedes one that has not gone out yet,
+    // otherwise both versions are delivered once the worker gets to them.
+    if (task.constructor.name === 'SendDraftTask') {
+      for (const pending of this._pendingSendTasks()) {
+        if (
+          pending.id !== task.id &&
+          (pending as any).headerMessageId === (task as any).headerMessageId
+        ) {
+          console.warn(`Superseding unsent SendDraftTask ${pending.id} with ${task.id}`);
+          this._onCancelTask(pending);
+        }
+      }
+    }
+
     task.status = 'local';
     (task as any).origin = new Error().stack.split('\n').slice(2).join('\n');
 
@@ -390,6 +416,96 @@ export default class MailsyncBridge {
     if (task) {
       this.sendMessageToAccount(task.accountId, { type: 'cancel-task', taskId: task.id });
     }
+  }
+
+  _pendingSendTasks() {
+    return TaskQueue.queue().filter(
+      (t) => t.constructor.name === 'SendDraftTask' && t.status === Task.Status.Remote
+    );
+  }
+
+  _checkForStuckSends = () => {
+    const now = Date.now();
+    const pendingSince: { [taskId: string]: number } = {};
+    const toWake = new Set<string>();
+    const toRelaunch = new Set<string>();
+
+    const pending = this._pendingSendTasks();
+    for (const task of pending) {
+      const since = this._sendPendingSince[task.id] || now;
+      pendingSince[task.id] = since;
+      if (!OnlineStatusStore.isOnline()) {
+        continue;
+      }
+      if (now - since >= STUCK_SEND_RELAUNCH_AFTER) {
+        // Never kill a worker that is mid-send: that is what produces duplicates.
+        if (!this._hasStartedRemote(task)) {
+          toRelaunch.add(task.accountId);
+        }
+      } else if (now - since >= STUCK_SEND_WAKE_AFTER) {
+        toWake.add(task.accountId);
+      }
+    }
+
+    for (const accountId of toRelaunch) {
+      // give the new worker a full window before judging it
+      for (const task of pending) {
+        if (task.accountId === accountId) {
+          pendingSince[task.id] = now;
+        }
+      }
+      this._relaunchStuckClient(accountId);
+    }
+    for (const accountId of toWake) {
+      if (!toRelaunch.has(accountId) && this._clients[accountId]) {
+        console.warn(`Draft send pending for over a minute, waking mailsync for ${accountId}`);
+        this._clients[accountId].sendMessage({ type: 'wake-workers' });
+      }
+    }
+    this._sendPendingSince = pendingSince;
+  };
+
+  _hasStartedRemote(task: Task) {
+    try {
+      const logpath = path.join(AppEnv.getConfigDirPath(), `mailsync-${task.accountId}.log`);
+      const { size } = fs.statSync(logpath);
+      const tailSize = Math.min(LOG_TAIL_BYTES, size);
+      const buffer = Buffer.alloc(tailSize);
+      const fd = fs.openSync(logpath, 'r');
+      try {
+        fs.readSync(fd, buffer, 0, tailSize, size - tailSize);
+      } finally {
+        fs.closeSync(fd);
+      }
+      return buffer.toString('utf-8').includes(`[${task.id}] Running SendDraftTask performRemote`);
+    } catch (err) {
+      // can't tell, so assume the send may be in flight and leave the worker alone
+      return true;
+    }
+  }
+
+  _relaunchStuckClient(accountId: string) {
+    const client = this._clients[accountId];
+    if (!client) {
+      return;
+    }
+    console.warn(`Draft send stuck in mailsync for ${accountId}, relaunching the worker...`);
+
+    // The client stays registered until it has exited so ensureClients cannot
+    // spawn a second worker that would pick up the same send in parallel.
+    const forceKill = setTimeout(() => {
+      if (client._proc) {
+        client._proc.kill('SIGKILL');
+      }
+    }, STUCK_CLIENT_FORCE_KILL_AFTER);
+    client.once('close', ({ signal }: MailsyncProcessExit) => {
+      clearTimeout(forceKill);
+      // any other exit is treated as a crash and relaunched by _launchClient's handler
+      if (signal === 'SIGTERM' && !this._clients[accountId]) {
+        this.ensureClients();
+      }
+    });
+    client.kill();
   }
 
   _onIncomingMessages = (msgs: string[]) => {
