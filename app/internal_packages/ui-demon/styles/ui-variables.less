@@ -1,21 +1,21 @@
 @import 'base/ui-variables';
 
 // ─── Demon palette ───────────────────────────────────────────────────────
-// Brand colours stay (nebula violet, plasma magenta, laser red) but only as
-// accents. Surfaces are near-black with a faint violet cast, stepped by
-// lightness so panes separate without borders.
-@demon-void: #0c0912; // window chrome, sidebar
-@demon-nebula: #110d19; // thread list
-@demon-hull: #15101e; // reading pane
-@demon-panel: #1c1627; // raised: cards, inputs, menus
-@demon-panel-hi: #251d33; // hover on raised
+// Nebula violet surfaces, stepped by lightness so panes separate without
+// heavy borders; plasma magenta and laser red are the accents. (A first pass
+// pushed the surfaces to near-black and the app read as grey.)
+@demon-void: #0f0719; // window chrome, sidebar
+@demon-nebula: #170b29; // thread list
+@demon-hull: #1c0f32; // reading pane
+@demon-panel: #24143e; // raised: cards, inputs, menus
+@demon-panel-hi: #2f1a50; // hover on raised
 @demon-plasma: #c75bff; // primary accent
 @demon-plasma-soft: #d98bff; // accent text on dark
 @demon-laser: #ff3d5e; // unread, badges, danger
 @demon-text: #f1ecf7;
 
-@demon-hairline: fade(#ffffff, 6%);
-@demon-hairline-strong: fade(#ffffff, 10%);
+@demon-hairline: fade(#e7c8ff, 8%);
+@demon-hairline-strong: fade(#e7c8ff, 13%);
 @demon-text-2: fade(@demon-text, 64%);
 @demon-text-3: fade(@demon-text, 42%);
 @demon-tint: fade(@demon-plasma, 9%); // hover wash
