@@ -38,6 +38,20 @@ describe('vault', function () {
     expect(again).not.toContain('old id-1');
   });
 
+  it('only updates an existing line when asked to', function () {
+    expect(
+      upsertUnderHeading(NOTE, DRAFTS_HEADING, 'nope', '- x nope', { onlyIfPresent: true })
+    ).toEqual(NOTE);
+    const once = upsertUnderHeading(NOTE, DRAFTS_HEADING, 'id-1', '- a id-1');
+    const updated = upsertUnderHeading(once, DRAFTS_HEADING, 'id-1', '- b id-1', {
+      onlyIfPresent: true,
+    });
+    expect(updated).toContain('- b id-1');
+    expect(
+      upsertUnderHeading(once, DRAFTS_HEADING, 'id-9', '- c id-9', { onlyIfPresent: true })
+    ).toEqual(once);
+  });
+
   it('appends at the end of a note without a Notes heading', function () {
     const out = upsertUnderHeading('# Den\n', DRAFTS_HEADING, 'k', '- x k');
     expect(out).toEqual(`# Den\n\n${DRAFTS_HEADING}\n\n- x k\n`);

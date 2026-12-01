@@ -29,11 +29,18 @@ export function localDate(date = new Date()) {
  * the end of the section. A missing section is created right before the
  * "## … Notes" heading (or at the end of the note).
  */
-export function upsertUnderHeading(content: string, heading: string, key: string, line: string) {
+export function upsertUnderHeading(
+  content: string,
+  heading: string,
+  key: string,
+  line: string,
+  { onlyIfPresent = false } = {}
+) {
   const lines = content.split('\n');
   const start = lines.findIndex((l) => l.trim() === heading);
 
   if (start === -1) {
+    if (onlyIfPresent) return content;
     const block = `${heading}\n\n${line}\n`;
     const notes = content.search(NOTES_HEADING);
     if (notes === -1) {
@@ -55,6 +62,7 @@ export function upsertUnderHeading(content: string, heading: string, key: string
     lines[start + 1 + existing] = line;
     return lines.join('\n');
   }
+  if (onlyIfPresent) return content;
   // Insert after the last non-blank line of the section.
   let insertAt = end;
   while (insertAt > start + 1 && lines[insertAt - 1].trim() === '') insertAt--;
@@ -81,12 +89,21 @@ function newDailyNote(date: string) {
   ].join('\n');
 }
 
-export function writeToDaily(vault: string, heading: string, key: string, line: string) {
+export function writeToDaily(
+  vault: string,
+  heading: string,
+  key: string,
+  line: string,
+  { onlyIfPresent = false } = {}
+) {
   const date = localDate();
   const file = path.join(vault, 'Daily', `${date}.md`);
+  if (onlyIfPresent && !fs.existsSync(file)) return null;
   const content = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : newDailyNote(date);
+  const next = upsertUnderHeading(content, heading, key, line, { onlyIfPresent });
+  if (next === content) return file;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, upsertUnderHeading(content, heading, key, line), 'utf8');
+  fs.writeFileSync(file, next, 'utf8');
   return file;
 }
 
