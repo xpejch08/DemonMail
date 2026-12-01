@@ -22,6 +22,7 @@ interface SheetSet {
   Activity: SheetDeclaration;
   Drafts: SheetDeclaration;
   Calendar: SheetDeclaration;
+  SpaceBattle: SheetDeclaration;
   Main: SheetDeclaration;
   Threads: SheetDeclaration;
   Global: SheetDeclaration;

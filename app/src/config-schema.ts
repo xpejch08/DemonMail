@@ -420,6 +420,16 @@ export default {
           },
         },
       },
+      spaceBattle: {
+        type: 'object',
+        properties: {
+          // xp, combo, bestCombo, lastCompletionAt, day, dayCleared, dayXp
+          stats: {
+            type: 'object',
+            default: {},
+          },
+        },
+      },
       agentReply: {
         type: 'object',
         properties: {

@@ -1,0 +1,448 @@
+@import 'ui-variables';
+
+// Space Battle is the one place the app is allowed to look like a cockpit:
+// nebula wash and sparse stars behind a calm, readable mission board.
+
+@battle-boss: #ff3d5e;
+@battle-elite: @accent-primary;
+@battle-drone: fade(@text-color, 45%);
+@battle-gold: #ffc861;
+
+.space-battle {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  color: @text-color;
+  background-color: @background-secondary;
+  background-image: radial-gradient(
+      ellipse 70% 40% at 15% -5%,
+      fade(@accent-primary, 22%),
+      transparent 60%
+    ),
+    radial-gradient(ellipse 50% 35% at 100% 0%, fade(@battle-boss, 12%), transparent 60%),
+    radial-gradient(1px 1px at 8% 22%, fade(#fff, 45%), transparent),
+    radial-gradient(1px 1px at 27% 61%, fade(#fff, 25%), transparent),
+    radial-gradient(1px 1px at 46% 12%, fade(#fff, 35%), transparent),
+    radial-gradient(1px 1px at 63% 38%, fade(#fff, 20%), transparent),
+    radial-gradient(1.5px 1.5px at 79% 18%, fade(#fff, 40%), transparent),
+    radial-gradient(1px 1px at 91% 72%, fade(#fff, 25%), transparent),
+    radial-gradient(1px 1px at 14% 84%, fade(#fff, 20%), transparent),
+    radial-gradient(1px 1px at 55% 90%, fade(#fff, 30%), transparent);
+  background-attachment: local;
+}
+
+// ── HUD ──
+.battle-hud {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  padding: 22px 32px 18px;
+  background: linear-gradient(to bottom, fade(@background-secondary, 92%), fade(@background-secondary, 70%));
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid @border-color-divider;
+}
+
+.battle-rank {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 260px;
+  flex: 1;
+}
+
+.battle-rank-badge {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: linear-gradient(135deg, @accent-primary, @battle-boss);
+  box-shadow: 0 0 24px fade(@accent-primary, 50%);
+}
+
+.battle-rank-text {
+  flex: 1;
+}
+
+.battle-rank-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.battle-xp-bar {
+  margin: 6px 0 4px;
+  height: 6px;
+  border-radius: 6px;
+  background: fade(@text-color, 8%);
+  overflow: hidden;
+}
+
+.battle-xp-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, @accent-primary, @battle-boss);
+  box-shadow: 0 0 10px fade(@accent-primary, 70%);
+  transition: width 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.battle-xp-label {
+  font-size: 11.5px;
+  color: @text-color-very-subtle;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.battle-stat {
+  min-width: 84px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: fade(@text-color, 4%);
+  box-shadow: 0 0 0 1px @border-color-divider;
+  text-align: center;
+
+  &.danger .battle-stat-value {
+    color: @battle-boss;
+  }
+  &.combo.active {
+    box-shadow: 0 0 0 1px fade(@battle-gold, 55%), 0 0 18px fade(@battle-gold, 25%);
+    .battle-stat-value {
+      color: @battle-gold;
+    }
+  }
+}
+
+.battle-stat-value {
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-stat-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: @text-color-very-subtle;
+}
+
+// ── Award toast ──
+.battle-toast {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 10;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: fade(@background-primary, 96%);
+  box-shadow: 0 0 0 1px fade(@accent-primary, 55%), 0 14px 40px rgba(0, 0, 0, 0.5),
+    0 0 30px fade(@accent-primary, 30%);
+  animation: battle-toast-in 380ms cubic-bezier(0.2, 0, 0, 1.4);
+
+  &.tier-boss {
+    box-shadow: 0 0 0 1px fade(@battle-boss, 60%), 0 14px 40px rgba(0, 0, 0, 0.5),
+      0 0 34px fade(@battle-boss, 35%);
+  }
+}
+
+.battle-toast-points {
+  font-size: 20px;
+  font-weight: 800;
+  color: @battle-gold;
+  text-shadow: 0 0 12px fade(@battle-gold, 60%);
+}
+
+.battle-toast-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@keyframes battle-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ── Board ──
+.battle-board {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 18px 32px 48px;
+}
+
+.battle-section {
+  margin-top: 18px;
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  &.tier-boss .battle-section-title {
+    color: @battle-boss;
+  }
+  &.tier-elite .battle-section-title {
+    color: @battle-elite;
+  }
+  &.tier-drone .battle-section-title {
+    color: @text-color-subtle;
+  }
+}
+
+.battle-section-count {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: fade(@text-color, 7%);
+  font-size: 11px;
+}
+
+.battle-section-blurb {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: @text-color-very-subtle;
+}
+
+.battle-card {
+  position: relative;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: fade(@background-primary, 92%);
+  box-shadow: 0 0 0 1px @border-color-divider, 0 8px 24px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+
+  // Tier stripe on the left edge.
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: @battle-drone;
+  }
+  &.tier-elite::before {
+    background: @battle-elite;
+    box-shadow: 0 0 12px @battle-elite;
+  }
+  &.tier-boss {
+    box-shadow: 0 0 0 1px fade(@battle-boss, 35%), 0 10px 30px fade(@battle-boss, 12%);
+    &::before {
+      background: @battle-boss;
+      box-shadow: 0 0 14px @battle-boss;
+    }
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px fade(@accent-primary, 40%), 0 12px 30px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.battle-card-main {
+  padding: 14px 18px 10px 20px;
+  cursor: pointer;
+}
+
+.battle-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.battle-card-sender {
+  font-size: 14px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-card-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: @battle-boss;
+}
+
+.battle-card-age {
+  margin-left: auto;
+  font-size: 12px;
+  color: @text-color-very-subtle;
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-card-reward {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: @battle-gold;
+  background: fade(@battle-gold, 10%);
+}
+
+.battle-card-subject {
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-card-snippet {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: @text-color-very-subtle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-card-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.battle-chip {
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: @text-color-subtle;
+  background: fade(@text-color, 6%);
+
+  .tier-boss & {
+    color: lighten(@battle-boss, 10%);
+    background: fade(@battle-boss, 12%);
+  }
+}
+
+.battle-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 12px 20px;
+}
+
+.battle-sep {
+  flex: 1;
+}
+
+.battle-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid @border-color-primary;
+  border-radius: 999px;
+  background: fade(@text-color, 5%);
+  color: @text-color;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+
+  &:hover {
+    background: fade(@accent-primary, 18%);
+    border-color: fade(@accent-primary, 50%);
+  }
+  &.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: @text-color-subtle;
+    font-weight: 500;
+    &:hover {
+      background: fade(@text-color, 7%);
+      color: @text-color;
+    }
+  }
+  &.done:hover {
+    background: fade(#3ddc97, 16%);
+    color: #3ddc97;
+  }
+}
+
+.battle-btn-ai {
+  border-color: transparent;
+  background: linear-gradient(@background-primary, @background-primary) padding-box,
+    linear-gradient(135deg, @accent-primary, #ff4d8d) border-box;
+  box-shadow: 0 0 14px fade(@accent-primary, 25%);
+}
+
+.battle-drafting {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: @accent-primary;
+}
+
+.battle-empty {
+  margin: 80px auto;
+  text-align: center;
+}
+
+.battle-empty-icon {
+  font-size: 48px;
+}
+
+.battle-empty-title {
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.battle-empty-text {
+  margin-top: 6px;
+  color: @text-color-very-subtle;
+}
+
+// Sidebar entry gets a hint of the accent.
+body .account-sidebar-action-btn.account-sidebar-battle-btn {
+  color: @accent-primary;
+  font-weight: 600;
+}
+
+.battle-btn.primary {
+  border-color: transparent;
+  background: @accent-primary;
+  color: #fff;
+  box-shadow: 0 4px 14px fade(@accent-primary, 35%);
+  &:hover {
+    background: lighten(@accent-primary, 5%);
+  }
+}
+
+.battle-backlog {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: @text-color-very-subtle;
+}

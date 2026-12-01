@@ -247,6 +247,7 @@ const COLUMN_ARIA_LABELS: Record<string, string> = {
   MessageList: localized('Message toolbar'),
   MessageListSidebar: localized('Contact panel toolbar'),
   Calendar: localized('Calendar toolbar'),
+  SpaceBattle: localized('Space Battle toolbar'),
 };
 
 let lastReportedToolbarHeight = 0;

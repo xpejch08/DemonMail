@@ -1,0 +1,17 @@
+{
+  "name": "space-battle",
+  "version": "1.0.0",
+  "title": "Space Battle",
+  "description": "A gamified, priority-ordered view of what is waiting on you.",
+  "main": "lib/main",
+  "isOptional": false,
+  "isIdentityRequired": false,
+  "isHiddenOnPluginsPage": true,
+  "windowTypes": {
+    "default": true
+  },
+  "engines": {
+    "mailspring": "*"
+  },
+  "license": "GPL-3.0"
+}
