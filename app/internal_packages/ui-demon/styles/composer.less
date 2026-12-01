@@ -1,0 +1,138 @@
+@import 'ui-variables';
+
+// Composer: one card, hairline field separators, toolbar icons without
+// boxes and a single bright Send.
+
+body.theme-ui-demon {
+  .composer-outer-wrap,
+  .composer-inner-wrap {
+    background: transparent;
+  }
+
+  #message-list .message-item-wrap.draft .message-item-white-wrap,
+  .composer-full-window .composer-inner-wrap {
+    background: @demon-panel;
+    border-radius: @demon-radius-card;
+    box-shadow: 0 0 0 1px fade(@demon-plasma, 28%), 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+
+  .composer-header {
+    color: @demon-text-2;
+  }
+
+  .composer-participant-field,
+  .composer-subject,
+  .composer-from-field {
+    border-bottom: 1px solid @demon-hairline;
+    color: @demon-text-3;
+
+    input {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: @demon-text;
+      &:focus {
+        box-shadow: none;
+      }
+    }
+  }
+
+  // Recipient tokens as soft chips.
+  .tokenizing-field .token {
+    background: fade(#fff, 7%);
+    color: @demon-text;
+    border: none;
+    border-radius: 7px;
+    box-shadow: none;
+    &.selected,
+    &:hover {
+      background: @demon-tint-strong;
+      color: #fff;
+    }
+    &.invalid {
+      background: fade(@demon-laser, 22%);
+    }
+  }
+
+  .composer-header-actions .action-item {
+    color: @demon-text-3;
+    &:hover {
+      color: @demon-text;
+    }
+  }
+
+  // Formatting bar.
+  .composer-editor-toolbar,
+  .RichEditor-toolbar {
+    border-bottom: 1px solid @demon-hairline;
+    button,
+    .btn {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: @demon-text-2;
+      border-radius: 6px;
+      &:hover {
+        background: fade(#fff, 6%);
+        color: #fff;
+      }
+      &.active {
+        background: @demon-tint-strong;
+        color: #fff;
+      }
+    }
+    img.content-mask {
+      background-color: @demon-text-2 !important;
+    }
+  }
+
+  .composer-body-wrap,
+  .contenteditable,
+  .RichEditor-content {
+    color: @demon-text;
+  }
+
+  // Bottom action bar.
+  .composer-action-bar-wrap {
+    border-top: 1px solid @demon-hairline;
+    background: transparent;
+    .btn.btn-toolbar img.content-mask {
+      background-color: @demon-text-3 !important;
+    }
+    .btn.btn-toolbar:hover img.content-mask {
+      background-color: @demon-text !important;
+    }
+  }
+
+  .btn-send,
+  .button-dropdown.btn-emphasis {
+    .primary-item,
+    .secondary-picker {
+      background: @demon-plasma;
+      color: #fff;
+      border: none;
+      box-shadow: none;
+    }
+    .primary-item {
+      border-radius: 9px 0 0 9px;
+      padding: 0 16px;
+      font-weight: 600;
+    }
+    .secondary-picker {
+      border-radius: 0 9px 9px 0;
+      border-left: 1px solid fade(#000, 18%);
+    }
+    &:hover .primary-item,
+    &:hover .secondary-picker {
+      background: lighten(@demon-plasma, 5%);
+    }
+    img.content-mask {
+      background-color: #fff !important;
+    }
+  }
+  .button-dropdown.btn-emphasis {
+    border: none;
+    border-radius: 9px;
+    box-shadow: 0 6px 18px fade(@demon-plasma, 30%);
+  }
+}
