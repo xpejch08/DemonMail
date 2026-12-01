@@ -87,6 +87,13 @@ class SenderCategoryStore extends MailspringStore {
     this.trigger();
   }
 
+  // Files one known sender: stamps the given threads and remembers the
+  // address (and optionally its domain) for future mail.
+  fileSender(threads: Thread[], email: string, bucket: SmartInboxBucket, rememberDomain: boolean) {
+    stampThreads(threads, bucket);
+    this.remember(email, bucket, { domain: rememberDomain });
+  }
+
   fileThreads(threads: Thread[], bucket: SmartInboxBucket, rememberDomain: boolean) {
     stampThreads(threads, bucket);
     for (const thread of threads) {
