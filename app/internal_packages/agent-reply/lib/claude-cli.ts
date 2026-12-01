@@ -77,8 +77,18 @@ export async function findClaudeBinary(configuredPath: string): Promise<string |
     const found = lastExistingAbsolutePath(stdout);
     if (found) return found;
   } catch {
-    // fall through to the bundled copy
+    // fall through to the usual install locations
   }
+  // The native installer puts claude in ~/.local/bin, which a fresh shell
+  // profile may not have on PATH yet.
+  const home = os.homedir();
+  const known = [
+    path.join(home, '.local', 'bin', 'claude'),
+    path.join(home, '.claude', 'local', 'claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude',
+  ].find((p) => fs.existsSync(p));
+  if (known) return known;
   return process.platform === 'darwin' ? claudeDesktopBundledBinary() : null;
 }
 
