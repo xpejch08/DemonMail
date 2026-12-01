@@ -1,0 +1,125 @@
+@import 'ui-variables';
+
+// Everything around the three panes: window chrome, preferences, the global
+// footer, modals.
+
+body.theme-ui-demon {
+  .sheet-container,
+  .sheet,
+  mailspring-workspace {
+    background: @demon-void;
+  }
+
+  .flexbox-handle-horizontal div,
+  .flexbox-handle-vertical div {
+    background: transparent;
+  }
+
+  // ── Global footer (new-sender prompt) ──
+  .smart-inbox-sender-card {
+    margin: 0 10px 10px;
+    padding: 10px 12px 10px 16px;
+    border: none;
+    border-radius: 12px;
+    background: @demon-panel;
+    color: @demon-text;
+    box-shadow: 0 0 0 1px @demon-hairline-strong, 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .smart-inbox-sender-card-hint {
+    color: @demon-text-3;
+    opacity: 1;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+  .smart-inbox-sender-card-who {
+    color: #fff;
+  }
+  .smart-inbox-sender-card-btn {
+    border: 1px solid @demon-hairline-strong;
+    border-radius: 8px;
+    background: fade(#fff, 3%);
+    color: @demon-text-2;
+    font-weight: 500;
+    &:hover {
+      background: fade(#fff, 8%);
+      color: #fff;
+    }
+    &.suggested {
+      background: @demon-plasma;
+      border-color: transparent;
+      color: #fff;
+    }
+  }
+
+  // ── Preferences ──
+  .preferences-wrap {
+    background: @demon-hull;
+  }
+  .preferences-wrap .container-preference-tabs {
+    background: @demon-void;
+    border-bottom: 1px solid @demon-hairline;
+  }
+  .preferences-wrap .container-preference-tabs .preferences-tabs .item {
+    margin: 0 2px 8px;
+    padding-top: 8px;
+    &.active {
+      background: @demon-tint-strong;
+      border-radius: 12px;
+      box-shadow: none;
+    }
+  }
+  .preferences-tabs {
+    background: @demon-void;
+    border-bottom: 1px solid @demon-hairline;
+    box-shadow: none;
+    .item {
+      border-radius: 10px;
+      color: @demon-text-2;
+      background: transparent;
+      .name {
+        font-weight: 500;
+        font-size: 12px;
+      }
+      &:hover {
+        background: fade(#fff, 4%);
+      }
+      &.active {
+        background: @demon-tint-strong;
+        color: #fff;
+      }
+    }
+  }
+  .preferences-content {
+    background: @demon-hull;
+    color: @demon-text;
+    h6 {
+      color: @demon-text-3;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    section {
+      border-color: @demon-hairline;
+    }
+  }
+
+  // ── Modals ──
+  .modal {
+    background: @demon-panel;
+    border-radius: 16px;
+    box-shadow: @demon-shadow-pop;
+  }
+  .modal-background {
+    background: fade(#000, 55%);
+  }
+
+  // ── Agent reply popover sits on the shared popover card ──
+  .agent-reply-popover {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+}
