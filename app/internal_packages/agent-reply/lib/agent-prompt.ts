@@ -75,7 +75,24 @@ function formatMessage(message: ContextMessage) {
   ].join('\n');
 }
 
-export function buildSystemPrompt(): string {
+// How to use the user's Obsidian vault as read-only background. The vault's
+// own CLAUDE.md is deliberately not loaded (the run's working directory is a
+// temp folder): its approval rules are written for interactive sessions.
+export function vaultContextPrompt(vault: string | null): string[] {
+  if (!vault) return [];
+  return [
+    '',
+    `Background knowledge: the user's Obsidian vault is at ${vault} (read-only for you).`,
+    'Before writing, look the sender and their company up there with Grep/Glob/Read:',
+    '- People/_index.md (alias table) and People/<name>.md',
+    '- Work/Clients.md and the Area hub notes (their "Current state" sections)',
+    '- recent Daily/YYYY-MM-DD.md notes that mention them',
+    'Use at most 6 lookups and only what is relevant: who they are, what was agreed,',
+    'what is open. Never mention the vault or your notes in the email itself.',
+  ];
+}
+
+export function buildSystemPrompt(vault: string | null = null): string {
   return [
     'You draft email replies inside DemonMail, the user’s mail client.',
     'Produce exactly one reply draft by calling the mcp__demonmail__reply_to_thread tool once,',
@@ -87,6 +104,30 @@ export function buildSystemPrompt(): string {
     'Write as the user (first person). If information you would need is missing, leave a clearly',
     'marked placeholder like [DOPLNIT: …] rather than inventing facts.',
     'When the tool call succeeds, answer with one short line describing the draft.',
+    ...vaultContextPrompt(vault),
+  ].join('\n');
+}
+
+export function buildOverviewSystemPrompt(vault: string | null = null): string {
+  return [
+    'You brief the user on an email conversation in their mail client.',
+    'Answer in Czech in AT MOST 3 short sentences, about 50 words in total. Plain text only:',
+    'no headings, bullets, greeting, advice or recommendations, no "doporučuju".',
+    'Say who the sender is, what they want or offer, and what the user must do and by when',
+    '(or that nothing is needed). Name concrete things: products, prices, dates.',
+    'Add one short clause from the vault only if it changes the picture (an existing',
+    'client, an open task, a past deal).',
+    ...vaultContextPrompt(vault),
+  ].join('\n');
+}
+
+export function buildOverviewPrompt(subject: string, messages: ContextMessage[]): string {
+  const recent = messages.slice(-MAX_MESSAGES);
+  return [
+    `Subject: ${subject}`,
+    '',
+    `Conversation (oldest first, last ${recent.length} messages, quoted history removed):`,
+    ...recent.map((message) => `\n----- message -----\n${formatMessage(message)}`),
   ].join('\n');
 }
 
@@ -103,7 +144,9 @@ export function buildUserPrompt(request: ReplyRequest): string {
     `Subject: ${request.subject}`,
     '',
     'Style and instructions:',
-    ...(instructions.length ? instructions : ['- Reply appropriately to the message identified by messageId.']),
+    ...(instructions.length
+      ? instructions
+      : ['- Reply appropriately to the message identified by messageId.']),
     '',
     `Conversation (oldest first, last ${recent.length} messages, quoted history removed):`,
     ...recent.map((message) => `\n----- message -----\n${formatMessage(message)}`),

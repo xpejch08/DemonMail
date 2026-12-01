@@ -4,6 +4,7 @@ import AgentReplyStore from './agent-reply-store';
 import { AgentPreset, DEFAULT_PRESETS } from './agent-prompt';
 
 interface State {
+  vaultPath: string;
   claudePath: string;
   model: string;
   presets: AgentPreset[];
@@ -13,12 +14,13 @@ export default class PreferencesAgentReply extends React.Component<Record<string
   static displayName = 'PreferencesAgentReply';
 
   state: State = {
+    vaultPath: AppEnv.config.get('core.agentReply.vaultPath') || '',
     claudePath: AppEnv.config.get('core.agentReply.claudePath') || '',
     model: AppEnv.config.get('core.agentReply.model') || '',
     presets: AgentReplyStore.presets(),
   };
 
-  _setField = (key: 'claudePath' | 'model', value: string) => {
+  _setField = (key: 'claudePath' | 'model' | 'vaultPath', value: string) => {
     this.setState({ [key]: value } as Pick<State, typeof key>);
     AppEnv.config.set(`core.agentReply.${key}`, value.trim());
   };
@@ -60,6 +62,15 @@ export default class PreferencesAgentReply extends React.Component<Record<string
             value={claudePath}
             placeholder="claude"
             onChange={(e) => this._setField('claudePath', e.target.value)}
+          />
+          <label>
+            {localized('Obsidian vault (read for context, overviews and drafts logged to Daily)')}
+          </label>
+          <input
+            type="text"
+            value={this.state.vaultPath}
+            placeholder={AgentReplyStore.vault() || '~/obsidian'}
+            onChange={(e) => this._setField('vaultPath', e.target.value)}
           />
           <label>{localized('Model (empty = Claude Code default)')}</label>
           <input

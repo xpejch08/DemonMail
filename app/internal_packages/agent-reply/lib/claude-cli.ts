@@ -9,19 +9,24 @@ const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = 3 * 60 * 1000;
 const MCP_SERVER_NAME = 'demonmail';
 
-export const ALLOWED_TOOLS = [
+export const REPLY_MCP_TOOLS = [
   `mcp__${MCP_SERVER_NAME}__get_thread`,
   `mcp__${MCP_SERVER_NAME}__get_message`,
   `mcp__${MCP_SERVER_NAME}__reply_to_thread`,
 ];
 
+// Built-in tools that can only look, never change anything.
+export const READ_ONLY_TOOLS = ['Read', 'Grep', 'Glob'];
+
 export interface ClaudeRunOptions {
   binary: string;
   model: string;
-  mcpUrl: string;
-  mcpToken: string;
   systemPrompt: string;
   userPrompt: string;
+  // DemonMail's MCP server and the subset of its tools the run may call.
+  mcp?: { url: string; token: string; tools: string[] };
+  // Folders the run may read (e.g. the Obsidian vault) with READ_ONLY_TOOLS.
+  readDirs?: string[];
 }
 
 export interface ClaudeRunResult {
@@ -107,14 +112,18 @@ function writeRunFiles(options: ClaudeRunOptions) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demonmail-agent-'));
   const mcpConfigPath = path.join(dir, 'mcp.json');
   const systemPromptPath = path.join(dir, 'system-prompt.txt');
+  // Always pass a config (empty when no MCP is wanted) so --strict-mcp-config
+  // keeps the user's own MCP servers out of the run.
   const mcpConfig = {
-    mcpServers: {
-      [MCP_SERVER_NAME]: {
-        type: 'http',
-        url: options.mcpUrl,
-        headers: { Authorization: `Bearer ${options.mcpToken}` },
-      },
-    },
+    mcpServers: options.mcp
+      ? {
+          [MCP_SERVER_NAME]: {
+            type: 'http',
+            url: options.mcp.url,
+            headers: { Authorization: `Bearer ${options.mcp.token}` },
+          },
+        }
+      : {},
   };
   fs.writeFileSync(mcpConfigPath, JSON.stringify(mcpConfig), { mode: 0o600 });
   fs.writeFileSync(systemPromptPath, options.systemPrompt, { mode: 0o600 });
@@ -132,6 +141,9 @@ function parseResult(stdout: string): ClaudeRunResult {
 
 export function runClaude(options: ClaudeRunOptions): Promise<ClaudeRunResult> {
   const files = writeRunFiles(options);
+  const readDirs = (options.readDirs || []).filter((d) => fs.existsSync(d));
+  const builtin = readDirs.length ? READ_ONLY_TOOLS : [];
+  const allowed = [...builtin, ...(options.mcp ? options.mcp.tools : [])];
   const args = [
     '-p',
     '--output-format',
@@ -143,9 +155,9 @@ export function runClaude(options: ClaudeRunOptions): Promise<ClaudeRunResult> {
     '--append-system-prompt-file',
     files.systemPromptPath,
     '--tools',
-    '',
-    '--allowedTools',
-    ALLOWED_TOOLS.join(','),
+    builtin.join(','),
+    ...readDirs.flatMap((d) => ['--add-dir', d]),
+    ...(allowed.length ? ['--allowedTools', allowed.join(',')] : []),
     ...(options.model ? ['--model', options.model] : []),
   ];
   const { command, args: finalArgs, shell } = spawnArgs(options.binary, args);

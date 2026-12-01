@@ -433,6 +433,11 @@ export default {
       agentReply: {
         type: 'object',
         properties: {
+          // Empty = auto-detect ~/obsidian (a folder containing .obsidian).
+          vaultPath: {
+            type: 'string',
+            default: '',
+          },
           claudePath: {
             type: 'string',
             default: '',
