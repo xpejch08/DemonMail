@@ -1,12 +1,11 @@
 import React from 'react';
-import { localized, Actions, AccountStore, Message, Thread } from 'mailspring-exports';
+import { localized, Actions, Message, Thread } from 'mailspring-exports';
 import AgentReplyStore from './agent-reply-store';
 import { AgentPreset } from './agent-prompt';
 
 interface Props {
   message: Message;
   thread: Thread;
-  isMostRecent?: boolean;
 }
 
 interface State {
@@ -16,13 +15,8 @@ interface State {
   replyAll: boolean;
 }
 
-function isFromMe(message: Message) {
-  const from = message.from && message.from[0];
-  return !!from && !!AccountStore.accountForEmail(from.email);
-}
-
 /**
- * Quick-reply bar under the latest incoming message: one glowing AI chip
+ * Quick-reply bar under each open message: one glowing AI chip
  * that opens an inline instruction field, the presets as one-click chips,
  * and plain reply / forward. Lives where the eye already is when deciding
  * how to answer, instead of up in the toolbar.
@@ -56,10 +50,6 @@ export class AgentReplyBar extends React.Component<Props, State> {
 
   _run = (preset: AgentPreset | null) => {
     const { customInstruction, replyAll } = this.state;
-    if (!preset && !customInstruction.trim()) {
-      this._input?.focus();
-      return;
-    }
     this.setState({ composing: false, customInstruction: '' });
     AgentReplyStore.draftReply(this.props.thread, {
       preset,
@@ -102,8 +92,10 @@ export class AgentReplyBar extends React.Component<Props, State> {
   }
 
   render() {
-    const { message, thread, isMostRecent } = this.props;
-    if (!thread || !message || !isMostRecent || message.draft || isFromMe(message)) {
+    const { message, thread } = this.props;
+    // Every open message gets the bar, the user's own included (a follow-up
+    // is a reply too). The draft always answers the thread's latest message.
+    if (!thread || !message || message.draft) {
       return <span />;
     }
     if (this.state.running) {
@@ -170,16 +162,11 @@ export class AgentReplyBar extends React.Component<Props, State> {
               ref={(el) => (this._input = el)}
               type="text"
               value={customInstruction}
-              placeholder={localized('Tell the agent what to answer… (Enter)')}
+              placeholder={localized('Optional: what should the reply say? Enter to draft')}
               onChange={(e) => this.setState({ customInstruction: e.target.value })}
               onKeyDown={this._onKeyDown}
             />
-            <button
-              type="button"
-              className="agent-reply-go"
-              disabled={!customInstruction.trim()}
-              onClick={() => this._run(null)}
-            >
+            <button type="button" className="agent-reply-go" onClick={() => this._run(null)}>
               {localized('Draft')}
             </button>
           </div>
