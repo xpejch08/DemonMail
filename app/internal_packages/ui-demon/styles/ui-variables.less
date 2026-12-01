@@ -4,15 +4,17 @@
 // Nebula violet surfaces, stepped by lightness so panes separate without
 // heavy borders; plasma magenta and laser red are the accents. (A first pass
 // pushed the surfaces to near-black and the app read as grey.)
-@demon-void: #150829; // window chrome, sidebar
-@demon-nebula: #1e0d3d; // thread list
-@demon-hull: #241248; // reading pane
-@demon-panel: #2e1859; // raised: cards, inputs, menus
-@demon-panel-hi: #3a206c; // hover on raised
-@demon-plasma: #c75bff; // primary accent
-@demon-plasma-soft: #d98bff; // accent text on dark
-@demon-laser: #ff3d5e; // unread, badges, danger
-@demon-text: #f6f0ff;
+// The original Demon palette (restored exactly after the redesign drifted it).
+@demon-void: #0a0414; // window chrome, toolbar
+@demon-nebula: #1a0833; // sidebar (with glow and stars)
+@demon-hull: #251040; // thread list
+@demon-pane: #0a0414; // reading pane behind the message cards
+@demon-panel: #2e1450; // raised: message cards, inputs, menus
+@demon-panel-hi: #3a1a63; // hover on raised
+@demon-plasma: #d24bff; // primary accent
+@demon-plasma-soft: #e08bff; // accent text on dark
+@demon-laser: #ff2d4a; // unread, badges, danger
+@demon-text: #f6edff;
 
 @demon-hairline: fade(#e7c8ff, 10%);
 @demon-hairline-strong: fade(#e7c8ff, 16%);
@@ -20,8 +22,8 @@
 // as washed-out grey, which is what made the app look faded.
 @demon-text-2: #d6c8f0;
 @demon-text-3: #a994d1;
-@demon-tint: fade(@demon-plasma, 12%); // hover wash
-@demon-tint-strong: fade(@demon-plasma, 22%); // selection
+@demon-tint: fade(@demon-plasma, 16%); // hover wash
+@demon-tint-strong: fade(@demon-plasma, 30%); // selection
 
 @demon-radius-row: 10px;
 @demon-radius-card: 14px;
@@ -98,7 +100,7 @@
 @input-border: @demon-hairline-strong;
 @input-border-color: @demon-hairline-strong;
 
-@list-bg: @demon-nebula;
+@list-bg: @demon-hull;
 @list-border: transparent;
 @list-hover-bg: fade(#ffffff, 3.5%);
 @list-selected-color: @text-color;
@@ -109,8 +111,8 @@
 @list-focused-border: transparent;
 
 @toolbar-background-color: @demon-void;
-@panel-background-color: @demon-void;
-@source-list-bg: @demon-void;
+@panel-background-color: @demon-nebula;
+@source-list-bg: @demon-nebula;
 @source-list-active-bg: @demon-tint-strong;
 @source-list-active-color: @demon-text;
 

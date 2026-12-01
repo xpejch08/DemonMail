@@ -3,15 +3,21 @@
 // Left rail: flat, quiet, one accent for the active folder.
 
 body.theme-ui-demon {
-  // One soft nebula glow in the rail - the old cockpit wash, minus the stars.
+  // The original cockpit wash: nebula glow plus sparse stars.
   .account-sidebar {
-    background-color: @demon-void;
+    background-color: @demon-nebula;
     background-image: radial-gradient(
-        ellipse 120% 45% at 0% -8%,
-        fade(@demon-plasma, 30%),
-        transparent 60%
+        ellipse 90% 55% at 0% -10%,
+        fade(@demon-plasma, 32%),
+        transparent 55%
       ),
-      radial-gradient(ellipse 90% 40% at 100% 108%, fade(@demon-laser, 16%), transparent 60%);
+      radial-gradient(ellipse 70% 45% at 110% 110%, fade(@demon-laser, 18%), transparent 50%),
+      radial-gradient(1px 1px at 12% 18%, fade(@demon-text, 35%), transparent),
+      radial-gradient(1px 1px at 78% 22%, fade(@demon-plasma, 40%), transparent),
+      radial-gradient(1px 1px at 42% 64%, fade(@demon-text, 25%), transparent),
+      radial-gradient(1px 1px at 88% 71%, fade(@demon-text, 20%), transparent),
+      radial-gradient(1px 1px at 23% 88%, fade(@demon-plasma, 30%), transparent),
+      radial-gradient(1px 1px at 61% 41%, fade(@demon-text, 18%), transparent);
     padding: 4px 0 8px;
   }
   .column-RootSidebar {

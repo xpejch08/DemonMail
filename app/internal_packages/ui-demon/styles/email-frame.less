@@ -2,14 +2,16 @@
 //
 // A plain invert() turns an email's white background into pure black, which
 // sits on the message card as a dark slab. Instead a colour matrix maps
-// white -> the card colour (@demon-panel #2e1859) and black -> body text
-// (#e8e2ef), per channel: out = text + (card - text) * in. hue-rotate(180deg)
+// white -> the card colour (@demon-panel #2e1450) and black -> body text
+// (#fbf8ff), per channel: out = text + (card - text) * in. A gamma of 1.8
+// runs first so the dark greys most emails use for text (#333-#666) land
+// near black and come out bright, instead of as washed-out grey. hue-rotate(180deg)
 // keeps hues roughly right after the flip, as before.
 //
-// Images get the exact inverse matrix first, so they come out in their
+// Images get the exact inverse (matrix, then gamma 1/1.8) first, so they come out in their
 // original colours (very dark / very light pixels clip a little, most in
 // blue, where the card is furthest from black). Keep both matrices in sync with @demon-panel if the card changes.
-@demon-email-filters: ~"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%3E%3Cfilter%20id%3D'd'%20color-interpolation-filters%3D'sRGB'%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'-0.7294%200%200%200%200.9098%200%20-0.7922%200%200%200.8863%200%200%20-0.5882%200%200.9373%200%200%200%201%200'%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D'i'%20color-interpolation-filters%3D'sRGB'%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'-1.3710%200%200%200%201.2473%200%20-1.2624%200%200%201.1188%200%200%20-1.7000%200%201.5933%200%200%200%201%200'%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E";
+@demon-email-filters: ~"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%3E%3Cfilter%20id%3D'd'%20color-interpolation-filters%3D'sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncR%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'1.8000'%20offset%3D'0'%2F%3E%3CfeFuncG%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'1.8000'%20offset%3D'0'%2F%3E%3CfeFuncB%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'1.8000'%20offset%3D'0'%2F%3E%3C%2FfeComponentTransfer%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'-0.8039%200%200%200%200.9843%200%20-0.8941%200%200%200.9725%200%200%20-0.6863%200%201.0000%200%200%200%201%200'%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D'i'%20color-interpolation-filters%3D'sRGB'%3E%3CfeColorMatrix%20type%3D'matrix'%20values%3D'-1.2439%200%200%200%201.2244%200%20-1.1184%200%200%201.0877%200%200%20-1.4571%200%201.4571%200%200%200%201%200'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncR%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'0.5556'%20offset%3D'0'%2F%3E%3CfeFuncG%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'0.5556'%20offset%3D'0'%2F%3E%3CfeFuncB%20type%3D'gamma'%20amplitude%3D'1'%20exponent%3D'0.5556'%20offset%3D'0'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3C%2Fsvg%3E";
 
 .ignore-in-parent-frame {
   body {
