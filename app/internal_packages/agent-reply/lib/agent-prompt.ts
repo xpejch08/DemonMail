@@ -13,6 +13,7 @@ export interface ContextMessage {
 
 export interface ReplyRequest {
   threadId: string;
+  messageId: string;
   subject: string;
   replyType: 'reply' | 'reply-all';
   preset: AgentPreset | null;
@@ -78,7 +79,8 @@ export function buildSystemPrompt(): string {
   return [
     'You draft email replies inside DemonMail, the user’s mail client.',
     'Produce exactly one reply draft by calling the mcp__demonmail__reply_to_thread tool once,',
-    'with the threadId and type given in the request and the reply as simple HTML (<p>, <br>, <ul>).',
+    'with the threadId, messageId and type given in the request and the reply as simple HTML',
+    '(<p>, <br>, <ul>). Never use create_draft: the reply must be threaded under that message.',
     'Never send anything. Do not include a subject line, a greeting header block, the quoted',
     'original or a signature — DemonMail adds the signature and the quote itself.',
     'Reply in the language of the latest incoming message unless the instructions say otherwise.',
@@ -96,11 +98,12 @@ export function buildUserPrompt(request: ReplyRequest): string {
 
   return [
     `threadId: ${request.threadId}`,
+    `messageId: ${request.messageId}`,
     `type: ${request.replyType}`,
     `Subject: ${request.subject}`,
     '',
     'Style and instructions:',
-    ...(instructions.length ? instructions : ['- Reply appropriately to the latest message.']),
+    ...(instructions.length ? instructions : ['- Reply appropriately to the message identified by messageId.']),
     '',
     `Conversation (oldest first, last ${recent.length} messages, quoted history removed):`,
     ...recent.map((message) => `\n----- message -----\n${formatMessage(message)}`),

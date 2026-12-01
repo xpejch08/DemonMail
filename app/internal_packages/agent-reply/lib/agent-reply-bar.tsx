@@ -52,6 +52,7 @@ export class AgentReplyBar extends React.Component<Props, State> {
     const { customInstruction, replyAll } = this.state;
     this.setState({ composing: false, customInstruction: '' });
     AgentReplyStore.draftReply(this.props.thread, {
+      messageId: this.props.message.id,
       preset,
       customInstruction,
       replyType: replyAll ? 'reply-all' : 'reply',
@@ -94,7 +95,7 @@ export class AgentReplyBar extends React.Component<Props, State> {
   render() {
     const { message, thread } = this.props;
     // Every open message gets the bar, the user's own included (a follow-up
-    // is a reply too). The draft always answers the thread's latest message.
+    // is a reply too). The draft answers the message the bar sits under.
     if (!thread || !message || message.draft) {
       return <span />;
     }

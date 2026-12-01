@@ -12,6 +12,7 @@ import {
 import { findClaudeBinary, runClaude } from './claude-cli';
 
 export interface AgentReplyOptions {
+  messageId: string;
   preset: AgentPreset | null;
   customInstruction: string;
   replyType: 'reply' | 'reply-all';
@@ -76,6 +77,7 @@ class AgentReplyStore extends MailspringStore {
         systemPrompt: buildSystemPrompt(),
         userPrompt: buildUserPrompt({
           threadId: thread.id,
+          messageId: options.messageId,
           subject: thread.subject || '',
           replyType: options.replyType,
           preset: options.preset,

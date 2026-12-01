@@ -25,6 +25,7 @@ describe('agent-prompt', function () {
   describe('buildUserPrompt', function () {
     const base = {
       threadId: 't:123',
+      messageId: 'm:456',
       subject: 'Schůzka',
       replyType: 'reply' as const,
       preset: null,
@@ -35,6 +36,7 @@ describe('agent-prompt', function () {
     it('carries the thread id and reply type the tool call needs', function () {
       const prompt = buildUserPrompt({ ...base, replyType: 'reply-all' });
       expect(prompt).toContain('threadId: t:123');
+      expect(prompt).toContain('messageId: m:456');
       expect(prompt).toContain('type: reply-all');
       expect(prompt).toContain('Ahoj, hodí se ti čtvrtek?');
     });
@@ -50,7 +52,7 @@ describe('agent-prompt', function () {
     });
 
     it('falls back to a generic instruction when none is given', function () {
-      expect(buildUserPrompt(base)).toContain('- Reply appropriately to the latest message.');
+      expect(buildUserPrompt(base)).toContain('- Reply appropriately to the message identified by messageId.');
     });
 
     it('keeps only the most recent messages and truncates long ones', function () {
