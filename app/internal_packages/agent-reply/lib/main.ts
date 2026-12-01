@@ -1,10 +1,10 @@
 import { ComponentRegistry, PreferencesUIStore, localized } from 'mailspring-exports';
-import { AgentReplyButton } from './agent-reply-button';
+import { AgentReplyBar } from './agent-reply-bar';
 
 let preferencesTab: any = null;
 
 export function activate() {
-  ComponentRegistry.register(AgentReplyButton, { role: 'ThreadActionsToolbarButton' });
+  ComponentRegistry.register(AgentReplyBar, { role: 'MessageFooterStatus' });
 
   preferencesTab = new PreferencesUIStore.TabItem({
     tabId: 'Agent Reply',
@@ -16,7 +16,7 @@ export function activate() {
 }
 
 export function deactivate() {
-  ComponentRegistry.unregister(AgentReplyButton);
+  ComponentRegistry.unregister(AgentReplyBar);
   if (preferencesTab) {
     PreferencesUIStore.unregisterPreferencesTab(preferencesTab.sectionId);
     preferencesTab = null;

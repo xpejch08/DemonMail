@@ -1,62 +1,199 @@
 @import 'ui-variables';
 
-.agent-reply-button.running {
-  opacity: 0.6;
-  cursor: progress;
+// AI quick-reply bar under the latest incoming message. Uses generic theme
+// variables so it reads correctly in every theme, with the accent carrying
+// the glow.
+
+@agent-glow-a: @accent-primary;
+@agent-glow-b: #ff4d8d;
+
+.agent-reply-bar {
+  flex: 1;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid @border-color-divider;
+  cursor: default;
 }
 
-// Popovers render on a transparent container, so the panel paints itself.
-.agent-reply-popover {
-  width: 300px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: @background-primary;
-  color: @text-color;
-  border: 1px solid @border-color-primary;
-  border-radius: @border-radius-base;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-
-  textarea {
-    width: 100%;
-    resize: vertical;
-  }
-}
-
-// Base input styles leave text colour to inheritance, which turns
-// unreadable on the dark themes.
-.agent-reply-popover,
-.container-agent-reply {
-  textarea,
-  input[type='text'] {
-    color: @text-color;
-    background: @input-bg;
-  }
-}
-
-.agent-reply-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-
-  .btn {
-    flex: 1;
-  }
-}
-
-.agent-reply-footer {
+.agent-reply-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
-  label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+.agent-reply-spacer {
+  flex: 1;
+}
+
+.agent-reply-spark {
+  display: inline-block;
+  margin-right: 6px;
+  background: linear-gradient(135deg, @agent-glow-a, @agent-glow-b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 1.05em;
+}
+
+// The one loud element: gradient rim, soft halo, slow breathing glow.
+.agent-reply-ai {
+  position: relative;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: @text-color;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: linear-gradient(@background-primary, @background-primary) padding-box,
+    linear-gradient(135deg, @agent-glow-a, @agent-glow-b) border-box;
+  box-shadow: 0 0 0 0 fade(@agent-glow-a, 0%);
+  animation: agent-breathe 3.2s ease-in-out infinite;
+  transition: transform 120ms ease, box-shadow 160ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px fade(@agent-glow-a, 38%);
+    animation: none;
+  }
+  &.active {
+    background: linear-gradient(135deg, fade(@agent-glow-a, 26%), fade(@agent-glow-b, 22%))
+        padding-box,
+      linear-gradient(135deg, @agent-glow-a, @agent-glow-b) border-box;
+    animation: none;
   }
 }
 
+@keyframes agent-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 fade(@agent-glow-a, 0%), 0 0 12px fade(@agent-glow-a, 18%);
+  }
+  50% {
+    box-shadow: 0 0 0 3px fade(@agent-glow-a, 10%), 0 0 22px fade(@agent-glow-a, 32%);
+  }
+}
+
+.agent-reply-chip {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid @border-color-primary;
+  border-radius: 999px;
+  background: fade(@text-color, 4%);
+  color: @text-color-subtle;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+
+  &:hover {
+    background: fade(@accent-primary, 14%);
+    border-color: fade(@accent-primary, 45%);
+    color: @text-color;
+  }
+  &.toggle.on {
+    background: fade(@accent-primary, 20%);
+    border-color: fade(@accent-primary, 55%);
+    color: @text-color;
+  }
+}
+
+.agent-reply-icon {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: @text-color-very-subtle;
+  font-size: 16px;
+  cursor: pointer;
+  &:hover {
+    background: fade(@text-color, 7%);
+    color: @text-color;
+  }
+}
+
+.agent-reply-compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(@background-primary, @background-primary) padding-box,
+    linear-gradient(135deg, @agent-glow-a, @agent-glow-b) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 8px 26px fade(@agent-glow-a, 22%);
+
+  .agent-reply-spark {
+    margin: 0;
+  }
+
+  // Beats theme-level input styling: this field lives inside the pill.
+  .agent-reply-bar & input[type='text'],
+  .agent-reply-bar & input[type='text']:focus {
+    flex: 1;
+    height: 30px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: @text-color;
+    font-size: 13px;
+    &:focus {
+      border: none;
+      box-shadow: none;
+    }
+  }
+}
+
+.agent-reply-go {
+  height: 30px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @agent-glow-a, @agent-glow-b);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  &[disabled] {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.agent-reply-bar.running {
+  display: flex;
+  align-items: center;
+  color: @text-color-subtle;
+  font-weight: 500;
+}
+
+.agent-reply-shimmer {
+  background: linear-gradient(
+    90deg,
+    @text-color-very-subtle 0%,
+    @text-color 40%,
+    @accent-primary 50%,
+    @text-color-very-subtle 70%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: agent-shimmer 1.8s linear infinite;
+}
+
+@keyframes agent-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+// ── Preferences ──
 .container-agent-reply {
   max-width: 640px;
   margin: 0 auto;
@@ -65,6 +202,8 @@
   textarea {
     width: 100%;
     margin-bottom: 10px;
+    color: @text-color;
+    background: @input-bg;
   }
 }
 

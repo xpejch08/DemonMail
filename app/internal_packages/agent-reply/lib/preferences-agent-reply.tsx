@@ -51,7 +51,7 @@ export default class PreferencesAgentReply extends React.Component<Record<string
           <h6>{localized('Agent Reply')}</h6>
           <p>
             {localized(
-              'The Agent button in the message toolbar asks Claude Code to draft a reply through the DemonMail MCP server. It can only read the thread and create a draft — nothing is sent.'
+              'The AI reply bar under the latest message asks Claude Code to draft a reply through the DemonMail MCP server. It can only read the thread and create a draft — nothing is sent.'
             )}
           </p>
           <label>{localized('Claude Code CLI path (empty = find automatically)')}</label>
