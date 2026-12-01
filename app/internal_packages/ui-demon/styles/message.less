@@ -103,21 +103,68 @@ body.theme-ui-demon {
       }
     }
 
-    // Reply dropdown becomes a small ghost pill.
-    .message-actions-wrap .button-dropdown.bordered {
-      border: 1px solid @demon-hairline-strong;
+    // Header actions: clear 30px buttons with real contrast, not grey
+    // blobs. The ellipsis artwork is a filled disc mask, so draw the dots
+    // as text instead.
+    .message-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .message-actions-ellipsis {
+      float: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
-      background: transparent;
+      color: @demon-text-2;
+      cursor: pointer;
+      transition: background 120ms @demon-ease, color 120ms @demon-ease;
+      img {
+        display: none;
+      }
+      &::after {
+        content: '•••';
+        font-size: 9px;
+        letter-spacing: 1.5px;
+      }
+      &:hover {
+        background: fade(#fff, 8%);
+        color: #fff;
+      }
+    }
+    .message-actions-wrap .button-dropdown.bordered {
+      display: flex;
+      height: 30px;
+      border: 1px solid fade(#fff, 16%);
+      border-radius: 9px;
+      background: fade(#fff, 5%);
       box-shadow: none;
+      overflow: hidden;
       .primary-item,
       .secondary-picker {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
         background: transparent;
+        border: none;
+        box-shadow: none;
+        img.content-mask {
+          background-color: @demon-text !important;
+        }
         &:hover {
-          background: fade(#fff, 6%);
+          background: fade(@demon-plasma, 22%);
         }
       }
+      .primary-item {
+        padding: 0 12px;
+      }
       .secondary-picker {
-        border-left: 1px solid @demon-hairline;
+        padding: 0 8px;
+        border-left: 1px solid fade(#fff, 12%);
       }
     }
 
