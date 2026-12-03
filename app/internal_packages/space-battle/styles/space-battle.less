@@ -446,3 +446,56 @@ body .account-sidebar-action-btn.account-sidebar-battle-btn {
   font-size: 12.5px;
   color: @text-color-very-subtle;
 }
+
+// ── Mailbox tabs ──
+.battle-tabs {
+  position: sticky;
+  top: 89px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 12px 32px 4px;
+}
+
+.battle-tab {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid @border-color-primary;
+  border-radius: 999px;
+  background: fade(@text-color, 4%);
+  color: @text-color-subtle;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: @text-color;
+    background: fade(@accent-primary, 14%);
+  }
+  &.active {
+    color: #fff;
+    border-color: transparent;
+    background: @accent-primary;
+    box-shadow: 0 4px 14px fade(@accent-primary, 35%);
+  }
+}
+
+.battle-tab-count {
+  margin-left: 7px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: fade(#000, 25%);
+}
+
+.battle-card-account {
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: @text-color-subtle;
+  background: fade(@text-color, 7%);
+}

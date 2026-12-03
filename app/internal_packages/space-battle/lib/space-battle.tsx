@@ -1,5 +1,5 @@
 import React from 'react';
-import { localized } from 'mailspring-exports';
+import { localized, AccountStore } from 'mailspring-exports';
 import BattleStore, { Award, BattleStats, Mission } from './battle-store';
 import AgentReplyStore from '../../agent-reply/lib/agent-reply-store';
 import { MissionTier, comboMultiplier, pointsFor, rankFor } from './mission-score';
@@ -16,7 +16,17 @@ const VISIBLE_MISSIONS = 40;
 
 const RESOLUTION_LABEL = { reply: 'Reply sent', file: 'Sender filed', archive: 'Cleared' };
 
+// Short label for an account tab: the part before @, or the domain for
+// generic boxes (info@, stepan@ on a company domain reads better as the company).
+function accountLabel(email: string) {
+  const [local, domain] = email.split('@');
+  if (!domain) return email;
+  if (/gmail\.com$/i.test(domain)) return local;
+  return domain.replace(/\.[a-z]+$/i, '');
+}
+
 interface State {
+  account: string; // 'all' or an accountId
   missions: Mission[];
   loaded: boolean;
   stats: BattleStats;
@@ -30,7 +40,11 @@ function waited(lastReceived: number) {
   return `${Math.floor(hours / 24)} d`;
 }
 
-class MissionCard extends React.Component<{ mission: Mission; combo: number }> {
+class MissionCard extends React.Component<{
+  mission: Mission;
+  combo: number;
+  accountTag: string | null;
+}> {
   _renderReplyActions(drafting: boolean) {
     const { thread } = this.props.mission;
     if (drafting) {
@@ -102,6 +116,9 @@ class MissionCard extends React.Component<{ mission: Mission; combo: number }> {
           <div className="battle-card-top">
             <span className="battle-card-sender">{mission.senderName || thread.subject}</span>
             {thread.unread && <span className="battle-card-dot" />}
+            {this.props.accountTag && (
+              <span className="battle-card-account">{this.props.accountTag}</span>
+            )}
             <span className="battle-card-age">{waited(mission.lastReceived)}</span>
             <span className="battle-card-reward">+{reward} XP</span>
           </div>
@@ -177,6 +194,7 @@ export default class SpaceBattle extends React.Component<Record<string, unknown>
 
   _fromStores(): State {
     return {
+      account: this.state ? this.state.account : 'all',
       missions: BattleStore.missions(),
       loaded: BattleStore.loaded(),
       stats: BattleStore.stats(),
@@ -193,8 +211,47 @@ export default class SpaceBattle extends React.Component<Record<string, unknown>
     this.setState(next);
   };
 
+  _visibleMissions() {
+    const { missions, account } = this.state;
+    return account === 'all' ? missions : missions.filter((m) => m.accountId === account);
+  }
+
+  _renderAccountTabs() {
+    const { missions, account } = this.state;
+    const accounts = AccountStore.accounts();
+    if (accounts.length < 2) return null;
+    const tabs = [
+      { id: 'all', label: localized('All mailboxes'), count: missions.length },
+      ...accounts.map((a) => ({
+        id: a.id,
+        label: accountLabel(a.emailAddress),
+        title: a.emailAddress,
+        count: missions.filter((m) => m.accountId === a.id).length,
+      })),
+    ];
+    return (
+      <nav className="battle-tabs" role="tablist">
+        {tabs.map((tab: any) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={account === tab.id}
+            title={tab.title || tab.label}
+            className={`battle-tab ${account === tab.id ? 'active' : ''}`}
+            onClick={() => this.setState({ account: tab.id })}
+          >
+            {tab.label}
+            <span className="battle-tab-count">{tab.count}</span>
+          </button>
+        ))}
+      </nav>
+    );
+  }
+
   _renderHud() {
-    const { stats, missions } = this.state;
+    const { stats } = this.state;
+    const missions = this._visibleMissions();
     const rank = rankFor(stats.xp);
     const bosses = missions.filter((m) => m.scored.tier === 'boss').length;
     return (
@@ -247,7 +304,9 @@ export default class SpaceBattle extends React.Component<Record<string, unknown>
       <div key={award.id} className={`battle-toast tier-${award.tier}`}>
         <span className="battle-toast-points">+{award.points} XP</span>
         <span className="battle-toast-label">
-          {RESOLUTION_LABEL[award.resolution]}
+          {award.count > 1
+            ? localized('Bulk clear · %@ missions', award.count)
+            : RESOLUTION_LABEL[award.resolution]}
           {award.tier === 'boss' ? ` · ${localized('Boss down!')}` : ''}
           {award.combo > 1 ? ` · ${localized('Combo')} ×${award.combo}` : ''}
         </span>
@@ -256,12 +315,19 @@ export default class SpaceBattle extends React.Component<Record<string, unknown>
   }
 
   render() {
-    const { missions, loaded, stats } = this.state;
+    const { loaded, stats, account } = this.state;
+    const missions = this._visibleMissions();
     const shown = missions.slice(0, VISIBLE_MISSIONS);
+    const accountTag = (m: Mission) => {
+      if (account !== 'all' || AccountStore.accounts().length < 2) return null;
+      const a = AccountStore.accountForId(m.accountId);
+      return a ? accountLabel(a.emailAddress) : null;
+    };
     const hidden = missions.length - shown.length;
     return (
       <div className="space-battle">
         {this._renderHud()}
+        {this._renderAccountTabs()}
         {this._renderToast()}
         <div className="battle-board">
           {loaded && missions.length === 0 && (
@@ -284,7 +350,12 @@ export default class SpaceBattle extends React.Component<Record<string, unknown>
                   <span className="battle-section-blurb">{localized(blurb)}</span>
                 </h2>
                 {list.map((m) => (
-                  <MissionCard key={m.thread.id} mission={m} combo={stats.combo} />
+                  <MissionCard
+                    key={m.thread.id}
+                    mission={m}
+                    combo={stats.combo}
+                    accountTag={accountTag(m)}
+                  />
                 ))}
               </section>
             );

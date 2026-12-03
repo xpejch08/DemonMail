@@ -28,12 +28,18 @@ import {
 } from './mission-score';
 
 const STATS_KEY = 'core.spaceBattle.stats';
-const CANDIDATE_LIMIT = 150;
+const CANDIDATE_LIMIT = 300;
 const WINDOW_DAYS = 21;
 const REFRESH_DEBOUNCE_MS = 700;
+// More missions than this leaving the board in one go is a bulk action
+// (select-all archive, Archive all), not that many fights won: it earns a
+// small flat amount and does not feed the combo.
+const BULK_THRESHOLD = 5;
+const BULK_POINTS_EACH = 2;
 
 export interface Mission {
   thread: Thread;
+  accountId: string;
   suggestBucket: SmartInboxBucket; // where a file mission most likely belongs
   scored: ScoredMission;
   lastReceived: number;
@@ -52,6 +58,7 @@ export interface BattleStats {
 
 export interface Award {
   id: number;
+  count: number;
   points: number;
   resolution: Resolution;
   tier: MissionTier;
@@ -99,6 +106,8 @@ class BattleStore extends MailspringStore {
   private _loaded = false;
   private _timer: NodeJS.Timeout | null = null;
   private _lastAward: Award | null = null;
+  private _refreshing = false;
+  private _refreshAgain = false;
   private _awardSeq = 0;
 
   activate() {
@@ -182,7 +191,8 @@ class BattleStore extends MailspringStore {
     this._timer = setTimeout(() => this._refresh(), REFRESH_DEBOUNCE_MS);
   };
 
-  private async _candidates(bucket: SmartInboxBucket) {
+  // The main inbox ('wanted' now includes unfiled senders), newest first.
+  private async _candidates() {
     const inboxIds = CategoryStore.getCategoriesWithRoles(AccountStore.accountIds(), 'inbox').map(
       (c) => c.id
     );
@@ -196,7 +206,7 @@ class BattleStore extends MailspringStore {
       .where({ inAllMail: true })
       .order(Thread.attributes.lastMessageReceivedTimestamp.descending())
       .limit(CANDIDATE_LIMIT);
-    SmartInbox.applySmartInboxMatcher(query, bucket);
+    SmartInbox.applySmartInboxMatcher(query, 'wanted');
     return query;
   }
 
@@ -265,32 +275,53 @@ class BattleStore extends MailspringStore {
     });
     const senderName = from ? from.name || from.email : displaySender(thread);
     const suggestBucket: SmartInboxBucket = newsletter ? 'newsletter' : 'notification';
-    return { thread, scored, lastReceived, senderName, suggestBucket };
+    return { thread, accountId: thread.accountId, scored, lastReceived, senderName, suggestBucket };
   }
 
+  // One refresh at a time: a burst of changes (archiving many threads) used
+  // to start overlapping refreshes that compared against a stale board, so
+  // missions lingered or were judged twice. Changes that arrive meanwhile
+  // schedule exactly one more run.
   private async _refresh() {
+    if (this._refreshing) {
+      this._refreshAgain = true;
+      return;
+    }
+    this._refreshing = true;
     try {
-      const [wanted, fresh] = await Promise.all([
-        this._candidates('wanted'),
-        this._candidates('new'),
-      ]);
-      const latest = await this._latestIncomingByThread([...wanted, ...fresh]);
+      await this._refreshOnce();
+    } finally {
+      this._refreshing = false;
+      if (this._refreshAgain) {
+        this._refreshAgain = false;
+        this._refresh();
+      }
+    }
+  }
+
+  private async _refreshOnce() {
+    try {
+      const candidates = await this._candidates();
+      const latest = await this._latestIncomingByThread(candidates);
       const known = await this._knownSenders([...latest.values()]);
       const next = new Map<string, Mission>();
-      for (const [list, bucket] of [
-        [wanted, 'wanted'],
-        [fresh, 'new'],
-      ] as [Thread[], SmartInboxBucket][]) {
-        for (const thread of list) {
-          const mission = this._toMission(thread, bucket, latest.get(thread.id), known);
-          if (mission) next.set(thread.id, mission);
-        }
+      for (const thread of candidates) {
+        const bucket = SmartInbox.threadSmartInboxBucket(thread);
+        const mission = this._toMission(thread, bucket, latest.get(thread.id), known);
+        if (mission) next.set(thread.id, mission);
       }
 
       if (this._loaded) {
         const gone = [...this._known.values()].filter((m) => !next.has(m.thread.id));
+        const done: [Mission, Resolution][] = [];
         for (const mission of gone) {
-          await this._judge(mission);
+          const resolution = await this._judge(mission);
+          if (resolution) done.push([mission, resolution]);
+        }
+        if (done.length > BULK_THRESHOLD) {
+          this._awardBulk(done.length);
+        } else {
+          done.forEach(([mission, resolution]) => this._award(resolution, mission));
         }
       }
 
@@ -305,7 +336,7 @@ class BattleStore extends MailspringStore {
 
   // Works out why a mission left the board. Only real work scores: a
   // thread that merely aged out of the window or the candidate limit does not.
-  private async _judge(mission: Mission) {
+  private async _judge(mission: Mission): Promise<Resolution | null> {
     const thread = await DatabaseStore.find<Thread>(Thread, mission.thread.id);
     let resolution: Resolution | null = null;
     if (!thread) {
@@ -326,9 +357,28 @@ class BattleStore extends MailspringStore {
         resolution = 'file';
       }
     }
-    if (resolution) {
-      this._award(resolution, mission);
-    }
+    return resolution;
+  }
+
+  private _awardBulk(count: number) {
+    const stats = this.stats();
+    const points = count * BULK_POINTS_EACH;
+    AppEnv.config.set(STATS_KEY, {
+      ...stats,
+      xp: stats.xp + points,
+      day: today(),
+      dayCleared: stats.dayCleared + count,
+      dayXp: stats.dayXp + points,
+    });
+    this._lastAward = {
+      id: ++this._awardSeq,
+      count,
+      points,
+      resolution: 'archive',
+      tier: 'drone',
+      combo: 0,
+      subject: '',
+    };
   }
 
   private _award(resolution: Resolution, mission: Mission) {
@@ -348,6 +398,7 @@ class BattleStore extends MailspringStore {
     AppEnv.config.set(STATS_KEY, next);
     this._lastAward = {
       id: ++this._awardSeq,
+      count: 1,
       points,
       resolution,
       tier: mission.scored.tier,
