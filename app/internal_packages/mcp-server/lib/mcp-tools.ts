@@ -13,6 +13,8 @@ import {
   File,
   Label,
   DraftFactory,
+  DraftStore,
+  Utils,
   SyncbackDraftTask,
   SendDraftTask,
   SyncbackMetadataTask,
@@ -25,6 +27,7 @@ import {
   Actions,
   SearchQueryParser,
 } from 'mailspring-exports';
+import { MAX_ATTACHMENT_BYTES, checkAttachmentPath } from './mcp-attachment-paths';
 import {
   checkAccessLevel,
   checkAccountAccess,
@@ -928,6 +931,45 @@ export function registerTools(server: McpServer) {
 
   // ── Write Tools ──
 
+  const attachmentsParam = z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Absolute paths of local files to attach (home or temp folder, not hidden folders or ' +
+        '~/Library, 25 MB in total)'
+    );
+
+  // Validates the paths and copies each file into DemonMail's attachment store,
+  // returning File models ready to put on a draft.
+  async function prepareAttachments(
+    paths: string[] = [],
+    alreadyAttachedBytes = 0
+  ): Promise<{ files: File[] } | { error: string }> {
+    const checks = paths.map((p) => checkAttachmentPath(p));
+    const bad = checks.find((c) => !c.ok);
+    if (bad) return { error: bad.reason };
+    const total = checks.reduce((sum, c) => sum + c.size, alreadyAttachedBytes);
+    if (total > MAX_ATTACHMENT_BYTES) {
+      return { error: 'Attachments would exceed the 25 MB limit for one email.' };
+    }
+    const files: File[] = [];
+    for (const check of checks) {
+      const file = new File({
+        id: Utils.generateTempId(),
+        filename: path.basename(check.realPath),
+        size: check.size,
+        contentType: null,
+        messageId: null,
+        contentId: null,
+      });
+      const target = AttachmentStore.pathForFile(file);
+      await fs.promises.mkdir(path.dirname(target), { recursive: true });
+      await fs.promises.copyFile(check.realPath, target);
+      files.push(file);
+    }
+    return { files };
+  }
+
   const toContacts = (list?: { name?: string; email: string }[]) =>
     (list || []).map((c) => new Contact({ name: c.name || '', email: c.email }));
 
@@ -941,6 +983,7 @@ export function registerTools(server: McpServer) {
     body,
     to,
     cc,
+    attachments,
   }: {
     message: Message;
     thread: Thread;
@@ -948,10 +991,14 @@ export function registerTools(server: McpServer) {
     body: string;
     to?: { name?: string; email: string }[];
     cc?: { name?: string; email: string }[];
+    attachments?: string[];
   }) {
+    const prepared = await prepareAttachments(attachments);
+    if ('error' in prepared) return errorResult(prepared.error);
     const draft = await DraftFactory.createDraftForReply({ message, thread, type });
     if (to && to.length) draft.to = toContacts(to);
     if (cc) draft.cc = toContacts(cc);
+    if (prepared.files.length) draft.files = [...(draft.files || []), ...prepared.files];
     draft.body = `${body}\n\n${draft.body}`;
     draft.pristine = false;
 
@@ -964,6 +1011,7 @@ export function registerTools(server: McpServer) {
       accountId: draft.accountId,
       threadId: draft.threadId,
       replyToHeaderMessageId: draft.replyToHeaderMessageId,
+      attachments: (draft.files || []).map((f) => f.filename),
     });
   }
 
@@ -1012,13 +1060,24 @@ export function registerTools(server: McpServer) {
         .boolean()
         .optional()
         .describe('Allow a Re:/Fwd: subject without replyToMessageId (rarely what you want)'),
+      attachments: attachmentsParam,
     },
     'write',
-    async ({ to, cc, bcc, subject, body, accountId, replyToMessageId, standalone }) => {
+    async ({
+      to,
+      cc,
+      bcc,
+      subject,
+      body,
+      accountId,
+      replyToMessageId,
+      standalone,
+      attachments,
+    }) => {
       if (replyToMessageId) {
         const target = await findReplyTarget(replyToMessageId);
         if (!target) return errorResult(`Message '${replyToMessageId}' not found`);
-        return createReplyDraft({ ...target, type: 'reply', body, to, cc });
+        return createReplyDraft({ ...target, type: 'reply', body, to, cc, attachments });
       }
       if (/^\s*(re|fwd?|aw|odp|vs)\s*:/i.test(subject) && !standalone) {
         return errorResult(
@@ -1042,6 +1101,10 @@ export function registerTools(server: McpServer) {
       const accountErr = checkAccountAccess(draft.accountId);
       if (accountErr) return errorResult(accountErr);
 
+      const prepared = await prepareAttachments(attachments);
+      if ('error' in prepared) return errorResult(prepared.error);
+      if (prepared.files.length) draft.files = prepared.files;
+
       draft.pristine = false;
       const task = new SyncbackDraftTask({ draft });
       Actions.queueTask(task);
@@ -1051,6 +1114,7 @@ export function registerTools(server: McpServer) {
         headerMessageId: draft.headerMessageId,
         accountId: draft.accountId,
         subject: draft.subject,
+        attachments: (draft.files || []).map((f) => f.filename),
       });
     }
   );
@@ -1081,15 +1145,23 @@ export function registerTools(server: McpServer) {
         .array(z.object({ name: z.string().optional(), email: z.string() }))
         .optional()
         .describe('Override CC recipients'),
+      attachments: attachmentsParam,
     },
     'write',
-    async ({ threadId, messageId, body, type, to, cc }) => {
+    async ({ threadId, messageId, body, type, to, cc, attachments }) => {
       if (messageId) {
         const target = await findReplyTarget(messageId);
         if (!target || target.thread.id !== threadId) {
           return errorResult(`Message '${messageId}' not found in thread '${threadId}'`);
         }
-        return createReplyDraft({ ...target, type: type as 'reply' | 'reply-all', body, to, cc });
+        return createReplyDraft({
+          ...target,
+          type: type as 'reply' | 'reply-all',
+          body,
+          to,
+          cc,
+          attachments,
+        });
       }
 
       const thread = await DatabaseStore.find<Thread>(Thread, threadId);
@@ -1109,6 +1181,37 @@ export function registerTools(server: McpServer) {
         body,
         to,
         cc,
+        attachments,
+      });
+    }
+  );
+
+  defineTool(
+    server,
+    'attach_files_to_draft',
+    'Attach local files to an existing draft (does not send it). Same path rules as the ' +
+      'attachments parameter of create_draft and reply_to_thread.',
+    {
+      headerMessageId: z.string().describe("The draft's headerMessageId"),
+      paths: z.array(z.string()).min(1).describe('Absolute paths of the files to attach'),
+    },
+    'write',
+    async ({ headerMessageId, paths }) => {
+      const draft = await DatabaseStore.findBy<Message>(Message, { headerMessageId, draft: true });
+      if (!draft || !isMessageAllowed(draft)) {
+        return errorResult(`Draft '${headerMessageId}' not found`);
+      }
+      const existingBytes = (draft.files || []).reduce((sum, f) => sum + (f.size || 0), 0);
+      const prepared = await prepareAttachments(paths, existingBytes);
+      if ('error' in prepared) return errorResult(prepared.error);
+
+      const session = await DraftStore.sessionForClientId(headerMessageId);
+      session.changes.add({ files: [...session.draft().files, ...prepared.files] });
+      await session.changes.commit();
+
+      return textResult({
+        headerMessageId,
+        attachments: session.draft().files.map((f) => f.filename),
       });
     }
   );
