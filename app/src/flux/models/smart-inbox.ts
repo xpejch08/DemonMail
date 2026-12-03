@@ -16,7 +16,11 @@ export const SMART_INBOX_STAMPED_BUCKETS: SmartInboxBucket[] = [
 
 export const SMART_INBOX_BUCKETS: SmartInboxBucket[] = ['wanted', ...SMART_INBOX_STAMPED_BUCKETS];
 
-const CATEGORY_IN_CLAUSE = `'new','newsletter','notification','hidden'`;
+// The main inbox ('wanted') shows everything except these. Unfiled senders
+// ('new') stay in it until they are sorted, so mail from someone new is
+// never only reachable through the New folder.
+const FILED_AWAY_BUCKETS: SmartInboxBucket[] = ['newsletter', 'notification', 'hidden'];
+const FILED_AWAY_IN_CLAUSE = FILED_AWAY_BUCKETS.map((b) => `'${b}'`).join(',');
 
 function metadataCategorySql(klass: typeof Model, predicate: string) {
   return `EXISTS (
@@ -50,7 +54,7 @@ export class SmartInboxCategoryMatcher extends Matcher {
     if (this.bucket === 'wanted') {
       return `NOT (${metadataCategorySql(
         klass,
-        `json_extract(value, '$.value.category') IN (${CATEGORY_IN_CLAUSE})`
+        `json_extract(value, '$.value.category') IN (${FILED_AWAY_IN_CLAUSE})`
       )})`;
     }
     return metadataCategorySql(klass, `json_extract(value, '$.value.category') = '${this.bucket}'`);
@@ -59,7 +63,7 @@ export class SmartInboxCategoryMatcher extends Matcher {
   evaluate(model: Model) {
     const category = threadSmartInboxBucket(model as Thread);
     if (this.bucket === 'wanted') {
-      return category === 'wanted';
+      return !FILED_AWAY_BUCKETS.includes(category);
     }
     return category === this.bucket;
   }
@@ -80,8 +84,9 @@ export function threadSmartInboxBucket(thread: Thread): SmartInboxBucket {
   return 'wanted';
 }
 
+// Filed away from the main inbox (newsletter, notification, hidden).
 export function isNonWantedSmartInboxThread(thread: Thread) {
-  return threadSmartInboxBucket(thread) !== 'wanted';
+  return FILED_AWAY_BUCKETS.includes(threadSmartInboxBucket(thread));
 }
 
 export function applySmartInboxMatcher(
